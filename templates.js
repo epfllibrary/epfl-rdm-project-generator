@@ -4,12 +4,6 @@
 import { STATE } from "./state.js";
 import { evaluateState } from "./rules.js";
 import CONFIG from "./config.js";
-import {
-  buildChecklistCollection,
-  buildChecklistQuality,
-  buildChecklistArchiving,
-  buildChecklistEthics,
-} from "./checklists.js";
 
 const today = () => {
   const d = new Date();
@@ -287,7 +281,7 @@ export function buildDataDictionary(state, ctx) {
 }
 
 // ── CHECKLISTS ── (déplacées vers checklists.js pour personnalisation)
-export { buildChecklistCollection, buildChecklistQuality, buildChecklistArchiving, buildChecklistEthics } from "./checklists.js";
+export { buildChecklistCollection, buildChecklistQuality, buildChecklistArchiving, buildChecklistPublication, buildChecklistEthics } from "./checklists.js";
 
 // ── GUIDE ANONYMISATION ───────────────────────────────────────────────────────
 export function buildAnonymizationGuide(state) {

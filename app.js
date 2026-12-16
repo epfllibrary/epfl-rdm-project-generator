@@ -140,9 +140,10 @@ export async function buildProjectEntries(onProgress, { includeResources = true 
 
   // ── Templates ───────────────────────────────────────────────────────────────
   file("Documentation/data_dictionary_template.csv", T.buildDataDictionary(STATE, ctx));
-  file("Checklists/checklist_data_collection.md", T.buildChecklistCollection(STATE));
+  file("Checklists/checklist_data_collection.md", T.buildChecklistCollection(STATE, ctx));
   file("Checklists/checklist_data_quality.md", T.buildChecklistQuality(STATE));
   file("Checklists/checklist_archiving.md", T.buildChecklistArchiving(STATE, ctx));
+  file("Checklists/checklist_publication.md", T.buildChecklistPublication(STATE, ctx));
   if (STATE.humanData || (Array.isArray(STATE.dataDescription) && STATE.dataDescription.some(d => d.sensitive || d.personal))) {
     file("Checklists/checklist_ethics.md", T.buildChecklistEthics(STATE));
     file("Checklists/guide_anonymization.md", T.buildAnonymizationGuide(STATE));

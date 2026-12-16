@@ -561,7 +561,7 @@ const testCtx = evaluateState(testState);
   );
   assertIncludes(
     archiving,
-    "archiving",
+    "Data Archiving",
     "archiving checklist: contains title",
   );
   assertIncludes(
@@ -574,6 +574,22 @@ const testCtx = evaluateState(testState);
     "max 12 months",
     "archiving checklist: SNSF embargo is max 12 months",
   );
+})();
+
+// Test 16c-2: buildChecklistCollection
+(function testBuildChecklistCollection() {
+  const coll = T.buildChecklistCollection(testState, testCtx);
+  assertIncludes(coll, "SNSF / FNS", "collection checklist: contains funder label");
+  assertIncludes(coll, "<data_folder>", "collection checklist: data folder placeholder");
+  assertIncludes(coll, "DPIA", "collection checklist: contains DPIA step");
+})();
+
+// Test 16c-3: buildChecklistPublication
+(function testBuildChecklistPublication() {
+  const pub = T.buildChecklistPublication(testState, testCtx);
+  assertIncludes(pub, "Zenodo EPFL Community", "publication checklist: contains Zenodo community title");
+  assertIncludes(pub, "SNSF / FNS", "publication checklist: contains funder label");
+  assertIncludes(pub, "M1:", "publication checklist: contains curation criteria");
 })();
 
 // Test 16d: buildDataDictionary with images data

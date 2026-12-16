@@ -471,6 +471,7 @@ export function buildResult() {
       row(t("res.checklist.collection"), "checklist_data_collection.md"),
       row(t("res.checklist.quality"),    "checklist_data_quality.md"),
       row(t("res.checklist.archiving"),  "checklist_archiving.md"),
+      row(t("res.checklist.publication"), "checklist_publication.md"),
       ...(Array.isArray(STATE.dataDescription) && STATE.dataDescription.some(d => d.sensitive || d.personal) ? [
         row(t("res.checklist.ethics"), "checklist_ethics.md"),
         row(t("res.guide.anon"),       "guide_anonymization.md"),

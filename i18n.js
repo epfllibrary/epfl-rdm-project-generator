@@ -282,6 +282,7 @@ const UI = {
   "res.checklist.collection": { fr: "Checklist collecte de données",   en: "Data collection checklist" },
   "res.checklist.quality":    { fr: "Checklist qualité des données",   en: "Data quality checklist" },
   "res.checklist.archiving":  { fr: "Checklist archivage",             en: "Archiving checklist" },
+  "res.checklist.publication": { fr: "Checklist publication données & code", en: "Data & code publication checklist" },
   "res.checklist.ethics":     { fr: "Checklist éthique & conformité",  en: "Ethics & compliance checklist" },
   "res.guide.anon":           { fr: "Guide anonymisation",             en: "Anonymisation guide" },
   "res.dict":                 { fr: "Data dictionary template",        en: "Data dictionary template" },
