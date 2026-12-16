@@ -35,12 +35,10 @@ export function buildChecklistCollection(state, ctx) {
 - [ ] Anomalies and incidents documented in the log / ELN
 
 ### After Collection
-- [ ] File integrity verified — MD5/SHA-256 checksums calculated and saved
 - [ ] Metadata completed in the data dictionary
-- [ ] Raw data **protected as read-only** (\`chmod 444\` or equivalent)
+- [ ] Raw data **protected as read-only**
 - [ ] Secondary backup confirmed and validated
 - [ ] Entry created in the datasets registry (\`00_Admin/\`)
-- [ ] Notification to the PI if large/critical data is collected
 `;
 }
 
@@ -70,11 +68,9 @@ export function buildChecklistQuality(state) {
 - [ ] Acceptable rate of missing values (< X% according to protocol)
 
 ### Documentation
-- [ ] QC script uploaded to \`03_Analysis/statistical/\`
-- [ ] QC report generated and archived in \`04_Results/reports/\`
 - [ ] Decisions on documented outliers
-- [ ] README updated with data cleaning steps & transformations applied [18]
-- [ ] If personal data involved: anonymization/pseudonymization verified before any sharing [8]
+- [ ] README updated with data cleaning steps & transformations applied
+- [ ] If personal data involved: anonymization/pseudonymization verified before any sharing
 `;
 }
 
@@ -91,22 +87,6 @@ export function buildChecklistArchiving(state, ctx) {
 - [ ] Complete metadata in English (title, authors, keywords, abstract)
 - [ ] DOIs of associated publications available
 - [ ] Personal/sensitive data anonymized (irreversible) [8]
-
-### Deposit
-- [ ] Selected repository:  Zenodo / disciplinary repository
-- [ ] Account created and verified on the deposit platform
-- [ ] Embargo configured if necessary (duration: ${ctx?.funderMeta?.dmpTemplate === "snsf" ? "max 12 months" : "12 months recommended"})
-- [ ] License specified: ${state.dataLicense || "CC BY 4.0"}
-- [ ] DOI reserved (if the platform allows it)
-- [ ] Submission completed and confirmed by email
-
-### Post-submission
-- [ ] Active DOI verified
-- [ ] DOI link added to the project README
-- [ ] DOI mentioned in the article (Data Availability Statement section)
-- [ ] Notification sent to ${CONFIG.institution.email}
-- [ ] Funder requirements verified:
-${(ctx?.funderMeta?.requirements || []).map(r => `  - [ ] ${r}`).join("\n")}
 `;
 }
 
@@ -147,7 +127,6 @@ export function buildChecklistPublication(state, ctx) {
 - [ ] **N5:** Files are available in open formats. If proprietary formats are present, the work also includes versions of the files converted to open formats, with the least possible loss of information.
 - [ ] **N6:** Where applicable, sources from which the work is derived are specified in the “References” field.
 - [ ] **N7:** Keywords are entered as separated fields in the “Keywords and subjects” field.
-- [ ] EPFL Community selected in "Communities" field
 
 ### Cross-linking & visibility
 - [ ] Dataset DOI cited in the article (Data Availability Statement)
@@ -191,7 +170,6 @@ export function buildChecklistEthics(state) {
 - [ ] Documented anonymization protocol
 - [ ] Personally identifiable data replaced with pseudonymized codes
 - [ ] Secure lookup table (restricted access, encrypted)
-- [ ] K-anonymity evaluated (k ≥ 5 recommended)
 - [ ] Re-identification test performed
 - [ ] Anonymized data transferred to \`02_Processed_Data/\`
 
