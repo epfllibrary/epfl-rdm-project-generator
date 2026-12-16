@@ -47,7 +47,7 @@ Ouvrir ensuite [http://localhost:8000](http://localhost:8000) dans un navigateur
 
 ## Fonctionnalités
 
-- **Assistant en 4 étapes** : bienvenue → projet → données & code → licences
+- **Assistant en 3 étapes de configuration** (après l'accueil) : projet → données & code → licences, puis l'écran de résultat
 - **Génération ZIP complète** : arborescence de dossiers, fichiers README, DMP_STARTER, conventions de nommage, licences, checklists
 - **Assistant licence guidé** : quiz interactif qui oriente vers la licence recommandée, avec vérification de compatibilité entre licences
 - **Conventions de nommage** : 4 presets au choix (standard, chronologique, par catégorie, project-type)
@@ -57,7 +57,7 @@ Ouvrir ensuite [http://localhost:8000](http://localhost:8000) dans un navigateur
 - **Structure de dossiers personnalisable** : activez ou désactivez chaque dossier (Admin, Raw Data, Analyses, Results, Code, etc.) avant de télécharger le ZIP
 - **Ressources EPFL intégrées** : guides, modèles et documents officiels inclus dans l'archive
 - **Bilinguisme FR/EN de l'interface** : les fichiers générés restent en anglais (langue standard des métadonnées de recherche)
-- **Génération 100 % côté client** : aucune donnée transmise à un serveur, aucune dépendance externe
+- **Génération 100 % côté client** : aucune donnée transmise à un serveur, aucune dépendance JavaScript
 
 ---
 
@@ -133,7 +133,7 @@ Ils couvrent la génération de contenu (templates), l'évaluation des règles c
 ### Principes
 
 - Aucune dépendance externe ni build : le code source est exécuté directement par le navigateur
-- Les modules ES sont importés depuis `index.html` dans un ordre défini (i18n → rules → templates → app)
+- Les modules ES sont chargés dynamiquement depuis `index.html` (avec un message d'erreur explicite si le chargement échoue)
 - L'état global (`STATE`) est mutable et lié aux champs du formulaire via des fonctions de binding (`bindInput`, `bindChip`, `bindToggle`, etc.)
 - La compression ZIP utilise la méthode STORE (aucune compression) pour rester en pur JS sans bibliothèque
 

@@ -18,6 +18,7 @@ if (typeof globalThis.localStorage === "undefined") {
 // ── Static imports (no browser deps) ──────────────────────────────────────────
 import { RULES, evaluateState } from "../rules.js";
 import { STATE, getDefaultFolders } from "../app.js";
+import { serializeState } from "../state.js";
 import * as T from "../templates.js";
 import {
   makeDirEntry,
@@ -27,6 +28,7 @@ import {
 
 // ── Dynamic import for i18n (depends on localStorage mock) ────────────────────
 const { t, setLang, getLang } = await import("../i18n.js");
+const { stateFromConfigFile } = await import("../form.js");
 
 // ── Test harness ──────────────────────────────────────────────────────────────
 let passed = 0;
@@ -300,6 +302,19 @@ const emptyConfig = {
     ctx.activeResources.some((r) => r.file === "DMP_SNSF_EPFL_Help.pdf"),
     "SNSF: DMP_SNSF_EPFL_Help.pdf resource active",
   );
+})();
+
+// Test 8b: resources are filtered by funder and options
+(function testResourceFiltering() {
+  const snsf = evaluateState({ ...emptyConfig, projectName: "p", funder: "SNSF" });
+  assert(snsf.activeResources.some((r) => r.file === "DMP_SNSF.odt"), "resources: SNSF template included for SNSF");
+  assert(!snsf.activeResources.some((r) => r.file === "DMP_NIH_DMS.docx"), "resources: NIH template excluded for SNSF");
+  assert(snsf.activeResources.some((r) => r.file === "Fast_Guides_EPFL.pdf"), "resources: generic guide always included");
+
+  const team = evaluateState({ ...emptyConfig, projectName: "p", multiTeam: true });
+  assert(team.activeResources.some((r) => r.file === "RDM_Strategy_EPFL.docx"), "resources: strategy included when multiTeam");
+  const noTeam = evaluateState({ ...emptyConfig, projectName: "p" });
+  assert(!noTeam.activeResources.some((r) => r.file === "RDM_Strategy_EPFL.docx"), "resources: strategy excluded without multiTeam");
 })();
 
 // Test 9: HorizonEU funder
@@ -637,8 +652,8 @@ const testCtx = evaluateState(testState);
   assert(typeof guide === "string", "anon guide: returns a string");
   assertIncludes(
     guide,
-    "anonymisation",
-    "anon guide: contains 'anonymisation'",
+    "anonymization",
+    "anon guide: contains 'anonymization'",
   );
   assertIncludes(
     guide,
@@ -691,7 +706,7 @@ const testCtx = evaluateState(testState);
   };
   const ctxWithReused = evaluateState(stateWithReused);
   const dmp = T.buildDmpStarter(stateWithReused, ctxWithReused);
-  assertIncludes(dmp, "Sources réutilisées", "dmp reused: contains section title");
+  assertIncludes(dmp, "Reused sources", "dmp reused: contains section title");
   assertIncludes(dmp, "ext_dataset_1", "dmp reused: contains reused source identifier");
   assertIncludes(dmp, "ext_code_1", "dmp reused: contains code source identifier");
   assertIncludes(dmp, "Creative Commons Attribution 4.0", "dmp reused: contains full license name");
@@ -713,6 +728,16 @@ const testCtx = evaluateState(testState);
     parsed.metadata.kernelspec.display_name === "Python 3",
     "notebook: kernelspec is Python 3",
   );
+})();
+
+// Test 16i-bis: notebook is self-contained (no import of modules that are never generated)
+(function testNotebookSelfContained() {
+  const nb = JSON.parse(T.buildNotebook("01_exploration", testState));
+  const source = nb.cells
+    .map((c) => (Array.isArray(c.source) ? c.source.join("") : c.source))
+    .join("\n");
+  assert(!source.includes("from utils import"), "notebook: no import of the missing utils module");
+  assertIncludes(source, "def load_csv", "notebook: defines its own loader");
 })();
 
 // ── 3. zipgen.js — ZIP generation ──────────────────────────────────────────────
@@ -789,6 +814,13 @@ console.log("\n\u{1F4E6} zipgen.js");
   // EOCD has the number of entries at offset 10 in the record
   const entryCount = last22[8] | (last22[9] << 8);
   assert(entryCount === 3, "zipBuffer: EOCD reports 3 entries");
+})();
+
+// Test 19b: non-ASCII names set the UTF-8 flag
+(function testZipUtf8Flag() {
+  const zip = buildZipBuffer([makeFileEntry("données.txt", "x")]);
+  const flags = zip[6] | (zip[7] << 8);
+  assertEqual(flags, 0x0800, "zipBuffer: UTF-8 flag set for non-ASCII names");
 })();
 
 // ── 4. i18n.js — Translations ──────────────────────────────────────────────────
@@ -953,6 +985,33 @@ console.log("\n\u{1F4E6} reusedSources");
     0,
     "reusedSources: reset via Object.assign works",
   );
+})();
+
+// Test 27: serializeState excludes UI-only data
+(function testSerializeState() {
+  STATE._customFolders = { Documentation: false };
+  const payload = serializeState();
+  assert(payload.state._customFolders === undefined, "serializeState: _customFolders excluded");
+  assertEqual(payload.version, "2.0.0", "serializeState: version included");
+  STATE._customFolders = {};
+})();
+
+// Test 28: both generated configuration formats are importable
+(function testConfigFormats() {
+  const direct = stateFromConfigFile({ state: { projectName: "p1" } });
+  assertEqual(direct.projectName, "p1", "config: rdm_config format parsed");
+
+  const project = stateFromConfigFile({
+    project: { name: "p2", unit: "U", multisite: true },
+    data: { types: ["Tabulaire / CSV"], sensitive: true },
+    compliance: { funder: "SNSF", data_license: "CC-BY-4.0", code_license: "MIT" },
+    technical: { generate_notebook: true },
+  });
+  assertEqual(project.projectName, "p2", "config: config_rdm format parsed");
+  assertEqual(project.dataDescription.length, 1, "config: data types imported");
+  assert(project.dataDescription[0].sensitive, "config: sensitive flag imported");
+  assert(project.multisite, "config: multisite imported");
+  assert(stateFromConfigFile({ foo: 1 }) === null, "config: invalid file rejected");
 })();
 
 // ── Results ────────────────────────────────────────────────────────────────────

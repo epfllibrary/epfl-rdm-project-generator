@@ -1,17 +1,29 @@
 // i18n.js — UI translations only (FR / EN)
 // Templates and generated files are always in English
 
+import CONFIG from "./config.js";
+
 const LANG_KEY = "rdm_lang";
-let _lang = localStorage.getItem(LANG_KEY) || "en"; // default EN
+
+function readStoredLang() {
+  try { return localStorage.getItem(LANG_KEY); } catch { return null; }
+}
+
+let _lang = readStoredLang() || CONFIG.defaultLang || "en";
 
 export const getLang = () => _lang;
-export const setLang = (lang) => { _lang = lang; localStorage.setItem(LANG_KEY, lang); };
+export const setLang = (lang) => {
+  _lang = lang;
+  try { localStorage.setItem(LANG_KEY, lang); } catch { /* storage unavailable */ }
+};
 
 // All UI strings
 const UI = {
-  // Topbar
+  // Topbar / sidebar
   "topbar.step":      { fr: (c,t) => `Étape ${c} / ${t}`,  en: (c,t) => `Step ${c} of ${t}` },
   "topbar.result":    { fr: "Résultat",                     en: "Result" },
+  "sidebar.config":   { fr: "Configuration",                en: "Configuration" },
+  "sidebar.progress": { fr: "Progression",                  en: "Progress" },
 
   // Nav steps (Phase 4 — 3 steps + result)
   "nav.0.title": { fr: "Projet",                   en: "Project" },
@@ -31,6 +43,7 @@ const UI = {
   "btn.download.again": { fr: "Télécharger à nouveau", en: "Download again" },
   "btn.modify":     { fr: "Modifier",          en: "Modify" },
   "btn.new":        { fr: "Nouveau projet",    en: "New project" },
+  "btn.export.config": { fr: "Exporter la configuration", en: "Export configuration" },
   "btn.copy":       { fr: "Copier",            en: "Copy" },
   "btn.copied":     { fr: "Copié !",           en: "Copied!" },
 
@@ -228,6 +241,7 @@ const UI = {
   "data_table.personal":  { fr: "Personnel", en: "Personal" },
   "data_table.origin":    { fr: "Origine", en: "Origin" },
   "form.type.ph":         { fr: "Choisissez ou tapez…", en: "Choose or type…" },
+  "form.type.unknown":    { fr: "Type non reconnu : les dossiers générés seront ceux du format tabulaire par défaut.", en: "Unrecognized type: the generated folders will use the default tabular format." },
   "form.volume.ph":       { fr: "~500 Go", en: "~500 GB" },
   "form.origin.generated":{ fr: "Généré", en: "Generated" },
   "form.origin.reused":   { fr: "Réutilisé", en: "Reused" },
@@ -281,6 +295,9 @@ const UI = {
   "reused.license":  { fr: "Licence source",               en: "Source license" },
   "reused.citation": { fr: "Citation",                     en: "Citation" },
   "reused.empty":    { fr: "Aucune source réutilisée.",    en: "No reused sources." },
+  "reused.summary.dataset": { fr: "Jeu de données", en: "Dataset" },
+  "reused.compat":   { fr: "Compatibilité",                 en: "Compatibility" },
+  "reused.edit_prev":{ fr: "← Modifier les sources dans l'étape précédente", en: "← Edit the sources in the previous step" },
   "reused.manual":   { fr: "+ Ajouter une source manuelle",en: "+ Add manual source" },
 
   // Onboarding
@@ -363,6 +380,11 @@ export function applyLang() {
   document.querySelectorAll("[data-i18n-tip]").forEach(el => {
     const val = t(el.dataset.i18nTip);
     if (typeof val === "string") el.setAttribute("data-tip", val);
+  });
+  // Native titles
+  document.querySelectorAll("[data-i18n-title]").forEach(el => {
+    const val = t(el.dataset.i18nTitle);
+    if (typeof val === "string") el.title = val;
   });
   document.documentElement.lang = _lang;
 }

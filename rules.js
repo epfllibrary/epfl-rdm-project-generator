@@ -135,7 +135,12 @@ export const RULES = {
 // ── Évaluateur de règles ──────────────────────────────────────────────────────
 export function evaluateState(state) {
   const activeFolders = RULES.folders.filter(r => r.condition(state));
-  const activeResources = CONFIG.resources.filter(r => state.projectName !== "");
+  const activeResources = CONFIG.resources.filter(r => {
+    if (state.projectName === "") return false;
+    if (Array.isArray(r.funders) && !r.funders.includes(state.funder)) return false;
+    if (Array.isArray(r.options) && !r.options.every(o => state[o])) return false;
+    return true;
+  });
   const funderMeta    = RULES.funders[state.funder] || RULES.funders.Other;
   // Derive dataFolders from the dataDescription table
   let typeKeys = [];

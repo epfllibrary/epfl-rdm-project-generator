@@ -41,7 +41,7 @@ export function buildChecklistCollection(state) {
 // ── CHECKLIST QUALITY ──────────────────────────────────────────────
 export function buildChecklistQuality(state) {
   return `# Checklist — Data quality control
-## Project: ${state.projectName || "my_projet"}
+## Project: ${state.projectName || "my_project"}
 
 ### Structural Check
 - [ ] Column names consistent with the data dictionary
@@ -109,8 +109,8 @@ export function buildChecklistEthics(state) {
 ### Initial Assessment
 - [ ] Nature of personal/sensitive data identified
 - [ ] Legal basis for processing determined (GDPR Art. 6 / LPD)
-- [ ] ${CONFIG.institution.name} DPO consulted if necessary (dpo@${CONFIG.institution.email.split('@')[1] || "epfl.ch"})
-- [ ] Competent ethics committee identified (CER-VD / CCER / other)
+- [ ] DPO consulted if necessary (${CONFIG.institution.dpoEmail})
+- [ ] Competent ethics committee identified (${CONFIG.institution.ethicsCommittee} / other)
 
 ### Ethical Approval
 - [ ] Protocol submitted to the ethics committee

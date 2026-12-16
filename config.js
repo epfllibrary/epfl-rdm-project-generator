@@ -8,50 +8,40 @@ const APP_CONFIG = {
   institution: {
     name: "EPFL",
     shortName: "EPFL",
+    logo: "assets/logo-epfl-wordmark.png", // laissez vide pour afficher le nom en texte
     email: "researchdata@epfl.ch",
     website: "https://go.epfl.ch/rdm",
     websiteLabel: "go.epfl.ch/rdm",
+    // Contacts et services cités dans les documents générés
+    dpoEmail: "dpo@epfl.ch",
+    ethicsEmail: "research@epfl.ch",
+    ethicsCommittee: "EPFL HREC",
+    ttoEmail: "tto@epfl.ch",
+    storageService: "EPFL NAS",
+    authService: "GASPAR",
   },
 
-  // ── Langues ──────────────────────────────────────────────────
+  // ── Dépôt de préservation à long terme ───────────────────────
+  preservationRepository: { name: "ACOUA", url: "https://go.epfl.ch/acoua" },
+
+  // ── Langues de l'interface ────────────────────────────────────
+  // Les traductions disponibles sont dans i18n.js.
   languages: ["fr", "en"],
   defaultLang: "en",
 
-  // ── Couleurs (variables CSS) ─────────────────────────────────
-  // Les vraies variables CSS sont dans style.css (:root).
-  // Mettez à jour style.css pour modifier les couleurs.
-  colors: {
-    primary: "#E1001A",
-    secondary: "#0F6E56",
-    background: "#F5F3EF",
-    ink: "#141412",
-  },
-
-  // ── Financeurs par défaut ────────────────────────────────────
-  // Les données des financeurs sont dans rules.js (RULES.funders).
-  // Les traductions sont dans i18n.js (clés funder.*).
-  funders: { /* voir rules.js */ },
-
   // ── Ressources incluses dans le ZIP ──────────────────────────
-  // Mettez vos fichiers dans assets/resources/ et ajoutez une entrée ici.
-  // Toutes les ressources listées ici sont incluses dès qu'un nom de projet est saisi.
+  // funders : la ressource n'est incluse que pour ces financeurs.
+  // options : la ressource n'est incluse que si ces options sont actives.
   resources: [
     { file: "Fast_Guides_EPFL.pdf", label: "RDM Fast Guides" },
     { file: "DPA_Template.docx", label: "DPA Template" },
-    { file: "DMP_SNSF.odt", label: "SNSF DMP Template" },
-    { file: "DMP_SNSF_EPFL_Help.pdf", label: "EPFL SNSF DMP Help" },
-    { file: "DMP_EPFL.odt", label: "EPFL DMP Template" },
-    { file: "DMP_ERC.docx", label: "ERC DMP Template" },
-    { file: "DMP_H2020.pdf", label: "H2020 DMP Template" },
-    { file: "DMP_NIH_DMS.docx", label: "NIH DMP Template" },
-    { file: "RDM_Strategy_EPFL.docx", label: "RDM Strategy EPFL Template" },
-  ],
-
-  // ── Dossiers racine par défaut ───────────────────────────────
-  rootFolders: [
-    "00_Admin", "01_Raw_Data", "02_Processed_Data", "03_Analysis",
-    "04_Results", "05_Publications", "06_Code",
-    "Documentation", "Checklists", "Resources",
+    { file: "DMP_SNSF.odt", label: "SNSF DMP Template", funders: ["SNSF"] },
+    { file: "DMP_SNSF_EPFL_Help.pdf", label: "EPFL SNSF DMP Help", funders: ["SNSF"] },
+    { file: "DMP_EPFL.odt", label: "EPFL DMP Template", funders: ["Other"] },
+    { file: "DMP_ERC.docx", label: "ERC DMP Template", funders: ["ERC"] },
+    { file: "DMP_H2020.pdf", label: "H2020 DMP Template", funders: ["HorizonEU"] },
+    { file: "DMP_NIH_DMS.docx", label: "NIH DMP Template", funders: ["NIH"] },
+    { file: "RDM_Strategy_EPFL.docx", label: "RDM Strategy EPFL Template", options: ["multiTeam"] },
   ],
 };
 

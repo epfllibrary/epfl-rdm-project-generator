@@ -68,7 +68,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-v
   font-family: 'Source Serif 4', Georgia, serif;
   font-size: 18px; font-weight: 600; letter-spacing: -.3px;
   color: var(--red); text-decoration: none;
+  display: inline-flex; align-items: center;
 }
+.epfl-wordmark img.brand-logo-topbar { height: 17px; width: auto; display: block; }
+#onboarding-title img.brand-logo-onboarding { height: 52px; width: auto; display: block; margin: 0 auto; }
 .topbar-sep { width: 1px; height: 16px; background: rgba(255,255,255,.2); }
 .topbar-name { font-size: 13px; font-weight: 400; color: rgba(255,255,255,.65); letter-spacing: .01em; }
 .topbar-right { display: flex; align-items: center; gap: 12px; }
@@ -278,7 +281,6 @@ textarea { resize: vertical; min-height: 80px; }
 .stat-key { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-4); margin-bottom: 4px; }
 .stat-val { font-size: 14px; font-weight: 500; color: var(--ink); }
 .stat-val.warn { color: var(--amber); }
-.stat-val.red { color: var(--red); }
 
 /* ── TAB SYSTEM ───────────────────────────────────────────────────────── */
 .tab-bar { display: flex; gap: 0; border-bottom: 1px solid var(--line); margin-bottom: 0; overflow-x: auto; }
@@ -412,10 +414,6 @@ textarea { resize: vertical; min-height: 80px; }
 .dl-meta-item { font-size: 12px; color: var(--ink-4); display: flex; align-items: center; gap: 5px; }
 .dl-meta-item svg { width: 13px; height: 13px; color: var(--teal); }
 
-.funder-requirements { background: var(--teal-bg); border-radius: var(--r-lg); padding: 1rem 1.25rem; margin-top: 1.25rem; }
-.funder-req-title { font-size: 12px; font-weight: 500; color: var(--teal); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .5rem; }
-.funder-req-list { font-size: 12.5px; color: var(--teal); padding-left: 1.1rem; }
-.funder-req-list li { margin-bottom: 3px; }
 
 /* ── RESPONSIVE ───────────────────────────────────────────────────────── */
 @media (max-width: 740px) {
@@ -450,7 +448,7 @@ input.has-error, select.has-error {
   border-color: var(--red);
   box-shadow: 0 0 0 3px rgba(225,0,26,.12);
 }
-.chip-grid.has-error, .radio-grid.has-error,
+.radio-grid.has-error,
 .toggle-row.has-error, .funder-grid.has-error {
   outline: 2px solid var(--red);
   outline-offset: 4px;
@@ -473,17 +471,6 @@ input.has-error, select.has-error {
 .lang-btn:hover { color: rgba(255,255,255,.8); }
 .lang-btn.active { background: rgba(255,255,255,.15); color: #fff; }
 
-/* ── RDM Strategy notice (result screen) ────────────────────────────────── */
-.strategy-notice {
-  display: flex; align-items: flex-start; gap: 8px;
-  background: var(--teal-bg); border-left: 3px solid var(--teal);
-  border-radius: 0 var(--r) var(--r) 0;
-  padding: 10px 14px; font-size: 13px; color: var(--teal);
-  line-height: 1.6; margin-bottom: 10px;
-}
-.strategy-notice svg { flex-shrink: 0; margin-top: 2px; }
-.strategy-notice strong { font-weight: 500; }
-
 /* ── Datalist input with dropdown affordance ── */
 .data-table input[list] {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239C9A92' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -499,6 +486,7 @@ input.has-error, select.has-error {
 .data-table input[type="text"] { width:100%; padding:6px 8px; font-size:13px; border:1px solid var(--line-2); border-radius:var(--r); background:var(--bg-card); font-family:'DM Sans',sans-serif; }
 .data-table input[type="text"]:focus { border-color:var(--red); box-shadow:0 0 0 3px rgba(225,0,26,.1); outline:none; }
 .data-table input[type="checkbox"] { width:18px;height:18px;accent-color:var(--red);cursor:pointer; }
+.data-table input.unknown-type { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(138,74,0,.15); }
 .btn-icon { width:28px;height:28px;border-radius:50%;border:1px solid var(--line-2);background:transparent;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-4);transition:all .15s; }
 .btn-icon:hover { color:var(--red);border-color:var(--red); }
 .help-icon { position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:var(--line-2);color:var(--bg-card);font-size:10px;font-weight:600;cursor:help;margin-left:3px;overflow:visible; }

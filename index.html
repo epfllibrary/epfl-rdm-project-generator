@@ -31,7 +31,7 @@
 
   <!-- SIDEBAR -->
   <aside class="sidebar">
-    <div class="sidebar-head">Configuration</div>
+    <div class="sidebar-head" data-i18n="sidebar.config">Configuration</div>
     <nav>
       <div class="nav-step active" data-step="0" onclick="navClick(0)">
         <div class="step-num">&#9679;</div>
@@ -57,7 +57,7 @@
 
     <div class="sidebar-sep"></div>
     <div class="progress-wrap">
-      <div class="progress-meta"><span>Progression</span><span id="prog-pct">0%</span></div>
+      <div class="progress-meta"><span data-i18n="sidebar.progress">Progression</span><span id="prog-pct">0%</span></div>
       <div class="progress-track"><div class="progress-fill" id="prog-fill" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div></div>
     </div>
 
@@ -104,7 +104,7 @@
         <input type="file" id="import-input" accept=".json" style="display:none" onchange="importConfig(event)"/>
         <div id="onboarding-contact" style="font-size:12px;color:var(--ink-4);line-height:1.6">
           <a href="mailto:researchdata@epfl.ch" id="onboarding-email" style="color:var(--teal)">researchdata@epfl.ch</a><br>
-          <a href="https://go.epfl.ch/rdm" id="onboarding-website" target="_blank" style="color:var(--teal)">go.epfl.ch/rdm</a>
+          <a href="https://go.epfl.ch/rdm" id="onboarding-website" target="_blank" rel="noopener noreferrer" style="color:var(--teal)">go.epfl.ch/rdm</a>
         </div>
       </div>
     </div>
@@ -480,21 +480,21 @@
 
       <!-- Sources réutilisées — tableau récapitulatif -->
       <div class="card" id="reused-summary-section">
-        <div class="card-label">Sources réutilisées</div>
-        <div id="reused-summary-empty" style="font-size:13px;color:var(--ink-4)">Aucune source réutilisée.</div>
+        <div class="card-label" data-i18n="reused.title">Sources réutilisées</div>
+        <div id="reused-summary-empty" style="font-size:13px;color:var(--ink-4)" data-i18n="reused.empty">Aucune source réutilisée.</div>
         <div id="reused-summary-table-wrap" style="overflow-x:auto;display:none">
           <table class="data-table" id="reused-summary-table">
             <thead>
               <tr>
-                <th style="min-width:80px">Dataset</th>
-                <th style="min-width:120px">Licence source</th>
-                <th style="min-width:100px">Compatibilité</th>
+                <th style="min-width:80px" data-i18n="reused.summary.dataset">Dataset</th>
+                <th style="min-width:120px" data-i18n="reused.license">Licence source</th>
+                <th style="min-width:100px" data-i18n="reused.compat">Compatibilité</th>
               </tr>
             </thead>
             <tbody id="reused-summary-body"></tbody>
           </table>
         </div>
-        <div style="margin-top:8px;font-size:12px;color:var(--ink-4)">← Modifier les sources dans l'étape précédente</div>
+        <div style="margin-top:8px;font-size:12px;color:var(--ink-4)" data-i18n="reused.edit_prev">← Modifier les sources dans l'étape précédente</div>
       </div>
 
       <div class="nav-row">
@@ -524,26 +524,26 @@
       <!-- Tabs -->
       <div class="card" style="padding:0; overflow:hidden; margin-top:1.25rem">
         <div class="tab-bar" role="tablist">
-          <div class="tab on" onclick="showTab(0)" data-i18n="s6.tab.tree" role="tab">Arborescence</div>
-          <div class="tab" onclick="showTab(1)" data-i18n="s6.tab.naming" role="tab">Nomenclature</div>
-          <div class="tab" onclick="showTab(2)" data-i18n="s6.tab.readme" role="tab">README</div>
-          <div class="tab" onclick="showTab(3)" data-i18n="s6.tab.res" role="tab">Ressources incluses</div>
+          <div class="tab on" id="tab-0" onclick="showTab(0)" data-i18n="s6.tab.tree" role="tab" aria-selected="true" aria-controls="tp-0" tabindex="0">Arborescence</div>
+          <div class="tab" id="tab-1" onclick="showTab(1)" data-i18n="s6.tab.naming" role="tab" aria-selected="false" aria-controls="tp-1" tabindex="-1">Nomenclature</div>
+          <div class="tab" id="tab-2" onclick="showTab(2)" data-i18n="s6.tab.readme" role="tab" aria-selected="false" aria-controls="tp-2" tabindex="-1">README</div>
+          <div class="tab" id="tab-3" onclick="showTab(3)" data-i18n="s6.tab.res" role="tab" aria-selected="false" aria-controls="tp-3" tabindex="-1">Ressources incluses</div>
         </div>
         <div class="tab-content" style="padding:1.25rem 1.5rem">
-          <div class="tab-panel on" id="tp-0" role="tabpanel">
+          <div class="tab-panel on" id="tp-0" role="tabpanel" aria-labelledby="tab-0">
             <div class="tree-wrap" id="tree-preview-container">
               <div id="tree-preview"></div>
             </div>
           </div>
-          <div class="tab-panel" id="tp-1" role="tabpanel">
-            <div class="copy-row"><button class="copy-btn" onclick="copyEl('naming-preview', this)">Copier</button></div>
+          <div class="tab-panel" id="tp-1" role="tabpanel" aria-labelledby="tab-1">
+            <div class="copy-row"><button class="copy-btn" onclick="copyEl('naming-preview', this)" data-i18n="btn.copy">Copier</button></div>
             <div class="code-wrap" id="naming-preview"></div>
           </div>
-          <div class="tab-panel" id="tp-2" role="tabpanel">
-            <div class="copy-row"><button class="copy-btn" onclick="copyEl('readme-preview', this)">Copier</button></div>
+          <div class="tab-panel" id="tp-2" role="tabpanel" aria-labelledby="tab-2">
+            <div class="copy-row"><button class="copy-btn" onclick="copyEl('readme-preview', this)" data-i18n="btn.copy">Copier</button></div>
             <div class="code-wrap" id="readme-preview"></div>
           </div>
-          <div class="tab-panel" id="tp-3" role="tabpanel">
+          <div class="tab-panel" id="tp-3" role="tabpanel" aria-labelledby="tab-3">
             <div id="resources-preview"></div>
           </div>
         </div>
@@ -566,6 +566,7 @@
 
       <div class="nav-row" style="margin-top:1.5rem">
         <button class="btn btn-back" onclick="prevStep()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3L5 8l5 5"/></svg> <span data-i18n="btn.modify">Modifier</span></button>
+        <button class="btn btn-back" onclick="exportConfig()" data-i18n="btn.export.config">Exporter la configuration</button>
         <button class="btn btn-back" onclick="startNew()" data-i18n="btn.new">Nouveau projet</button>
       </div>
     </div>
@@ -591,6 +592,7 @@ function triggerDownload(){ _rdm.triggerDownload ? _rdm.triggerDownload() : cons
 function startNew()       { _rdm.startNew      ? _rdm.startNew()       : console.warn('module not ready'); }
 function switchLang(lang)  { _rdm.switchLang    ? _rdm.switchLang(lang)  : console.warn('module not ready'); }
 function importConfig(e)   { _rdm.importConfig  ? _rdm.importConfig(e)   : console.warn('module not ready'); }
+function exportConfig()   { _rdm.exportConfig  ? _rdm.exportConfig()    : console.warn('module not ready'); }
 </script>
 <script type="module">
 // ── Import avec gestion d'erreur explicite ────────────────────────────────
@@ -599,11 +601,11 @@ let STATE, getStep, goToStep, nextStep, prevStep,
     assembleAndDownload, getDefaultFolders, T, evaluateState, CONFIG,
     t, getLang, setLang, applyLang,
     makeKeyboardAccessible,
-    validate, clearAllErrors,
+    validate, validateUpTo, clearAllErrors,
     updateLicenseWarnings, updateLicenseSections, renderFolderTree, updateFunderUI,
     updateDynamicTexts, updateSidebarMax, updateNamingPreview,
     buildResult, triggerDownload, showTab, copyEl,
-    importConfig, startNew, switchLang,
+    importConfig, exportConfig, startNew, switchLang,
     syncDataTable, syncCodeTable, syncContributors, syncReusedTable, syncReusedMeta,
     addDataRow, addCodeRow, addContributorRow, addManualSource, removeReusedSource, scrollToSource,
     updateQuizDataReco, updateQuizCodeReco, applyQuizData, applyQuizCode;
@@ -645,6 +647,7 @@ try {
   removeReusedSource = frmMod.removeReusedSource;
   scrollToSource = frmMod.scrollToSource;
   importConfig = frmMod.importConfig;
+  exportConfig = frmMod.exportConfig;
   startNew = frmMod.startNew;
   switchLang = frmMod.switchLang;
 
@@ -667,6 +670,7 @@ try {
 
   // validation.js
   validate = valMod.validate;
+  validateUpTo = valMod.validateUpTo;
   clearAllErrors = valMod.clearAllErrors;
 
   T = tplMod;
@@ -694,11 +698,12 @@ _rdm.goToStep      = (n) => goToStep(n);
 _rdm.navClick      = (i) => { if (i <= (window._rdm._maxStep || 0)) { goToStep(i); updateSidebarMax(); updateDynamicTexts(); } };
 _rdm.showTab       = showTab;
 _rdm.copyEl        = copyEl;
-_rdm.buildResult   = () => { if (validate()) buildResult(); };
+_rdm.buildResult   = () => { if (validateUpTo(3)) buildResult(); };
 _rdm.triggerDownload = triggerDownload;
 _rdm.startNew      = startNew;
 _rdm.switchLang  = switchLang;
 _rdm.importConfig = importConfig;
+_rdm.exportConfig = exportConfig;
 _rdm.applyQuizData = applyQuizData;
 _rdm.applyQuizCode = applyQuizCode;
 _rdm.updateLicenseWarnings = updateLicenseWarnings;
@@ -747,7 +752,8 @@ bindCheckbox("cb-notebook", "generateNotebook");
 bindCheckbox("cb-gitignore", "generateGitignore");
 
 // ── Accessibilité clavier pour les composants custom ──────────────────────
-makeKeyboardAccessible("funder-radios");
+["funder-radios", "naming-radios", "quiz-data-q1", "quiz-data-q2",
+ "quiz-code-q1", "quiz-code-q2", "quiz-code-q3"].forEach(makeKeyboardAccessible);
 
 // ── License quiz event listeners ─────────────────────────────────────────────
 document.querySelectorAll("#quiz-data-q1 [data-v], #quiz-data-q2 [data-v]").forEach(el => {
@@ -800,19 +806,62 @@ document.querySelectorAll("#naming-radios [data-v]").forEach(card => {
   card.addEventListener("click", () => setTimeout(updateNamingPreview, 50));
 });
 
+// ── Keyboard access for the sidebar steps ─────────────────────────────────
+document.querySelectorAll(".nav-step").forEach(el => {
+  el.setAttribute("role", "button");
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
+  });
+});
+
+// ── Keyboard navigation for the result tabs (roving tabindex) ────────────
+const resultTabs = Array.from(document.querySelectorAll(".tab"));
+resultTabs.forEach((tab, i) => {
+  tab.addEventListener("keydown", (e) => {
+    let n = null;
+    if (e.key === "ArrowRight") n = (i + 1) % resultTabs.length;
+    else if (e.key === "ArrowLeft") n = (i - 1 + resultTabs.length) % resultTabs.length;
+    else if (e.key === "Home") n = 0;
+    else if (e.key === "End") n = resultTabs.length - 1;
+    if (n === null) return;
+    e.preventDefault();
+    _rdm.showTab(n);
+    resultTabs[n].focus();
+  });
+});
+
 // ── Application de la marque depuis config.js ─────────────────────────────
+// Affiche le logo si config.institution.logo est défini, sinon le nom en texte.
+function applyBrandMark(el, inst, className) {
+  if (!el) return;
+  if (!inst.logo) { el.textContent = inst.shortName; return; }
+  let img = el.tagName === "IMG" ? el : el.querySelector("img");
+  if (!img) {
+    img = document.createElement("img");
+    img.className = className;
+    el.replaceChildren(img);
+  }
+  img.src = inst.logo;
+  img.alt = inst.shortName || inst.name;
+}
+
 function applyBranding() {
   const inst = CONFIG.institution;
-  document.getElementById("topbar-institution").textContent = inst.shortName;
+  applyBrandMark(document.getElementById("topbar-institution"), inst, "brand-logo brand-logo-topbar");
   document.title = `${inst.shortName} · RDM Project Generator`;
+  // Show only the languages enabled in config.js
+  const langs = CONFIG.languages || ["fr", "en"];
+  document.querySelectorAll(".lang-btn").forEach(btn => {
+    const lang = btn.id.replace("lang-", "");
+    btn.style.display = langs.includes(lang) ? "" : "none";
+  });
   // Sidebar
   const sideEmail = document.getElementById("sidebar-email");
   if (sideEmail) { sideEmail.href = `mailto:${inst.email}`; sideEmail.textContent = inst.email; }
   const sideWeb = document.getElementById("sidebar-website");
   if (sideWeb) { sideWeb.href = inst.website; sideWeb.textContent = inst.websiteLabel; }
   // Onboarding
-  const onbTitle = document.getElementById("onboarding-title");
-  if (onbTitle) onbTitle.textContent = inst.shortName;
+  applyBrandMark(document.getElementById("onboarding-title"), inst, "brand-logo brand-logo-onboarding");
   const onbSub = document.getElementById("onboarding-subtitle");
   if (onbSub) onbSub.textContent = `${inst.name} Research Data Management — Project Generator`;
   const onbEmail = document.getElementById("onboarding-email");
@@ -837,7 +886,7 @@ init();
 // ── Help tooltips ──────────────────────────────────────────────────────────
 document.querySelectorAll(".help-icon").forEach(el => {
   const tip = document.getElementById("help-tip");
-  el.addEventListener("mouseenter", (e) => {
+  const show = () => {
     tip.innerHTML = el.getAttribute("data-tip");
     tip.classList.add("show");
     const rect = el.getBoundingClientRect();
@@ -848,8 +897,14 @@ document.querySelectorAll(".help-icon").forEach(el => {
     if (left + tip.offsetWidth > window.innerWidth - 4) left = window.innerWidth - tip.offsetWidth - 4;
     tip.style.top = top + "px";
     tip.style.left = left + "px";
-  });
-  el.addEventListener("mouseleave", () => { tip.classList.remove("show"); });
+  };
+  const hide = () => tip.classList.remove("show");
+  el.setAttribute("tabindex", "0");
+  el.addEventListener("mouseenter", show);
+  el.addEventListener("focus", show);
+  el.addEventListener("mouseleave", hide);
+  el.addEventListener("blur", hide);
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
 });
 </script>
 <!-- Loading overlay -->

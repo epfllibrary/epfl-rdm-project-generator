@@ -189,6 +189,8 @@ export function updateSidebarMax() {
     el.classList.toggle("done",    i < cur || (i <= (window._rdm._maxStep || 0) && i !== cur));
     el.classList.toggle("active",  i === cur);
     el.classList.toggle("pending", i > (window._rdm._maxStep || 0) && i !== cur);
+    // Only reached steps are reachable with the keyboard.
+    el.setAttribute("tabindex", i <= (window._rdm._maxStep || 0) ? "0" : "-1");
   });
 }
 
@@ -308,6 +310,7 @@ export function showTab(n) {
   document.querySelectorAll(".tab").forEach((t,i) => {
     t.classList.toggle("on", i===n);
     t.setAttribute("aria-selected", i===n ? "true" : "false");
+    t.tabIndex = i===n ? 0 : -1;
   });
   document.querySelectorAll(".tab-panel").forEach((p,i) => p.classList.toggle("on", i===n));
 }
@@ -370,9 +373,9 @@ export function buildResult() {
     cells.push([t("sum.codes"),     t("sum.codes.count", summary.codeCount)]);
     cells.push([t("sum.codelic"),   summary.codeLicense]);
   }
-  if (summary.hasSensitive) cells.push([t("sum.sensitive"), t("sum.yes_warn")]);
-  grid.innerHTML = cells.map(([k,v]) =>
-    `<div class="stat-cell"><div class="stat-key">${escapeHtml(k)}</div><div class="stat-val">${escapeHtml(v) || "—"}</div></div>`
+  if (summary.hasSensitive) cells.push([t("sum.sensitive"), t("sum.yes_warn"), "warn"]);
+  grid.innerHTML = cells.map(([k,v,cls]) =>
+    `<div class="stat-cell"><div class="stat-key">${escapeHtml(k)}</div><div class="stat-val${cls ? " " + cls : ""}">${escapeHtml(v) || "—"}</div></div>`
   ).join("");
 
   renderFolderTree();

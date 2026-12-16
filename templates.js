@@ -18,7 +18,9 @@ const today = () => {
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 };
-const slug = s => (s || "project").toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
+const slug = s => (s || "project")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // données → donnees
+  .toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
 
 // Copyright holder for generated license files: PI/lead contributor, then project, then institution.
 function copyrightHolder(state) {
@@ -70,7 +72,7 @@ export function generateNamingExamples(state) {
 
 // ── README enrichi (Phase 1 — modèle McMaster) ─────────────────────────────────
 export function buildReadme(state, ctx, lang = "en") {
-  const p = state.projectName || "mon_projet";
+  const p = state.projectName || "my_project";
   const fill = "To be completed";
   const d = today().replace(/-/g,"");
   const slug = s => (s || "").toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
@@ -289,7 +291,7 @@ export { buildChecklistCollection, buildChecklistQuality, buildChecklistArchivin
 
 // ── GUIDE ANONYMISATION ───────────────────────────────────────────────────────
 export function buildAnonymizationGuide(state) {
-  return `# Guide d'anonymisation des données
+  return `# Data anonymization guide
 ## Project: ${state.projectName || "my_project"}
 
 > This guide is based on the recommendations of the EDPB (formerly Article 29 Working Party), the Swiss Federal Act on Data Protection (FADP),
@@ -326,7 +328,7 @@ export function buildAnonymizationGuide(state) {
 
 ---
 
-## 3. EPFL Standard Procedure
+## 3. ${CONFIG.institution.name} standard procedure
 
 ### Step 1 — Inventory
 1. List all variables containing personal data
@@ -356,12 +358,12 @@ pd.DataFrame(mapping.items(), columns=["original","pseudo"]).to_csv(
 df_pseudo.to_csv("02_Processed_Data/surveys_cleaned/data_pseudo.csv", index=False)
 \`\`\`
 
-### Step 3 — k-anonymat verification
+### Step 3 — k-anonymity check
 \`\`\`python
 def check_k_anonymity(df, quasi_identifiers, k=5):
     groups = df.groupby(quasi_identifiers).size()
     violations = groups[groups < k]
-    print(f"Violations k-anonymat (k={k}) : {len(violations)}")
+    print(f"k-anonymity violations (k={k}): {len(violations)}")
     return violations
 
 check_k_anonymity(df_pseudo, ["age_group", "canton", "profession_group"])
@@ -377,90 +379,90 @@ check_k_anonymity(df_pseudo, ["age_group", "canton", "profession_group"])
 ## 4. Resources
 - EDPB — Recommendation 05/2014 on anonymization techniques
 - EDÖB / IFPDT — Guide on anonymization (en.edoeb.admin.ch)
-- EPFL DPO: research@epfl.ch
+- DPO: ${CONFIG.institution.dpoEmail}
 `;
 }
 
 // ── DATA TRANSFER AGREEMENT ───────────────────────────────────────────────────
 export function buildDataTransferAgreement(state) {
   return `# Data Transfer Agreement — Template
-## Projet : ${state.projectName || "mon_projet"}
+## Project: ${state.projectName || "my_project"}
 
-**ENTRE :**
-- Partie A (expéditeur) : ${CONFIG.institution.name}, ${state.unit || "[unité]"}, représentée par [PI — À compléter]
-- Partie B (destinataire) : [Institution partenaire, représentant]
+**BETWEEN:**
+- Party A (sender): ${CONFIG.institution.name}, ${state.unit || "[unit]"}, represented by [PI — to be completed]
+- Party B (recipient): [Partner institution, representative]
 
-**Date :** ${today()}
-
----
-
-## 1. Objet du transfert
-
-Description des données transférées :
-- Type : [À compléter selon le projet]
-- Format : [CSV / TIFF / FASTQ / autre]
-- Volume : [À préciser]
-- Période couverte : [dates]
-- Finalité du transfert : [Analyse collaborative / validation / méta-analyse]
+**Date:** ${today()}
 
 ---
 
-## 2. Conditions d'utilisation
+## 1. Purpose of the transfer
 
-Les données transférées ne peuvent être utilisées que pour :
-- [ ] La finalité décrite ci-dessus
-- [ ] Par les personnes autorisées listées en Annexe A
-- [ ] Pendant la durée du projet (jusqu'au [date])
-
-**Interdictions :**
-- Ré-identification des sujets
-- Cession à des tiers non autorisés
-- Utilisation à des fins commerciales sans accord préalable
+Description of the data transferred:
+- Type: [To be completed for the project]
+- Format: [CSV / TIFF / FASTQ / other]
+- Volume: [To be specified]
+- Period covered: [dates]
+- Purpose: [Collaborative analysis / validation / meta-analysis]
 
 ---
 
-## 3. Sécurité et confidentialité
+## 2. Conditions of use
 
-- Transfert via canal sécurisé (SFTP chiffré / SWITCHdrive / solution institutionnelle)
-- Stockage sur infrastructure sécurisée uniquement
-- Chiffrement au repos si données sensibles
-- Signalement immédiat de tout incident à [email PI — À compléter]
+The transferred data may only be used for:
+- [ ] The purpose described above
+- [ ] By the authorised persons listed in Annex A
+- [ ] For the duration of the project (until [date])
 
----
-
-## 4. Propriété intellectuelle et publications
-
-- Les données restent propriété de l'institution d'origine
-- Toute publication utilisant ces données doit mentionner les deux parties
-- Embargo de publication à convenir : [X mois]
-- Co-authorship : [selon contribution — critères ICMJE recommandés]
+**Prohibited:**
+- Re-identification of subjects
+- Transfer to unauthorised third parties
+- Commercial use without prior agreement
 
 ---
 
-## 5. Fin du transfert
+## 3. Security and confidentiality
 
-À la fin du projet ou de l'accord :
-- Les données sont détruites ou retournées (au choix de la Partie A)
-- Confirmation écrite de destruction fournie sous [X] jours
+- Transfer through a secure channel (encrypted SFTP / SWITCHdrive / institutional solution)
+- Storage on secure infrastructure only
+- Encryption at rest for sensitive data
+- Immediate reporting of any incident to [PI email — to be completed]
+
+---
+
+## 4. Intellectual property and publications
+
+- The data remain the property of the originating institution
+- Any publication using these data must acknowledge both parties
+- Publication embargo to be agreed: [X months]
+- Co-authorship: [according to contribution — ICMJE criteria recommended]
+
+---
+
+## 5. End of transfer
+
+At the end of the project or agreement:
+- The data are destroyed or returned (at Party A's choice)
+- Written confirmation of destruction provided within [X] days
 
 ---
 
 ## Signatures
 
-| Partie A (${CONFIG.institution.name}) | Partie B ([Institution]) |
+| Party A (${CONFIG.institution.name}) | Party B ([Institution]) |
 |---|---|
-| Nom : [PI — À compléter] | Nom : [À compléter] |
-| Date : | Date : |
-| Signature : | Signature : |
+| Name: [PI — to be completed] | Name: [To be completed] |
+| Date: | Date: |
+| Signature: | Signature: |
 
 ---
-*Ce template doit être revu par le service juridique ${CONFIG.institution.name} avant signature.*
+*This template must be reviewed by the ${CONFIG.institution.name} legal service before signature.*
 `;
 }
 
 // ── AUTRES TEMPLATES TECHNIQUES ───────────────────────────────────────────────
 export function buildGitignore(state) {
-  return `# === Données sensibles — JAMAIS versionnées ===
+  return `# === Sensitive data — NEVER commit ===
 Sensitive_Data/raw_restricted/
 Sensitive_Data/access_log/
 *.key
@@ -470,7 +472,7 @@ Sensitive_Data/access_log/
 secrets/
 *_RESTRICTED*
 
-# === Données volumineuses (gérer avec EPFL NAS ou DVC) ===
+# === Large files (use ${CONFIG.institution.storageService} or DVC) ===
 *.parquet
 *.h5
 *.hdf5
@@ -501,7 +503,7 @@ build/
 .mypy_cache/
 *.so
 
-# === Système ===
+# === System ===
 .DS_Store
 .DS_Store?
 Thumbs.db
@@ -512,7 +514,7 @@ desktop.ini
 *~
 .Trash-*
 
-# === Éditeurs ===
+# === Editors ===
 .vscode/
 .idea/
 *.sublime-project
@@ -525,7 +527,7 @@ logs/
 }
 
 export function buildChangelog(state) {
-  return `# Changelog — ${state.projectName || "my_projet"}
+  return `# Changelog — ${state.projectName || "my_project"}
 
 All notable changes are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
@@ -550,7 +552,7 @@ export function buildNotebook(name, state) {
     "02_preprocessing": "Preprocessing",
     "03_analysis":      "Main Analysis"
   };
-  const p = state.projectName || "mon_projet";
+  const p = state.projectName || "my_project";
   return JSON.stringify({
     nbformat: 4,
     nbformat_minor: 5,
@@ -561,47 +563,51 @@ export function buildNotebook(name, state) {
     cells: [
       {
         cell_type: "markdown", metadata: {},
-        source: [`# ${titles[name] || name}\n\n**Projet :** ${p}  \n**Date :** ${today()}  \n**Auteur :** [PI — À compléter]\n\n---\n`]
+        source: [`# ${titles[name] || name}\n\n**Project:** ${p}  \n**Date:** ${today()}  \n**Author:** [PI — to be completed]\n\n---\n`]
       },
       {
         cell_type: "code", metadata: {}, outputs: [], execution_count: null,
         source: [
-          "import sys\nimport pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport seaborn as sns\n\n",
-          "sys.path.insert(0, '../scripts')\n",
-          "from utils import RAW, PROC, RESULTS, rdm_name\nfrom preprocessing import load_raw\nfrom visualization import save_fig, plot_distribution\n\n",
+          "from pathlib import Path\n\n",
+          "import numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn as sns\n\n",
+          "# Paths relative to 03_Analysis/notebooks/\nROOT = Path('../..')\nRAW = ROOT / '01_Raw_Data'\nPROC = ROOT / '02_Processed_Data'\nRESULTS = ROOT / '04_Results'\n\n",
+          "def load_csv(relative_path):\n",
+          "    \"\"\"Load a CSV from raw/ or processed/ data.\n\n    Example: load_csv('raw/tabular_csv/my_file.csv')\n    \"\"\"\n",
+          "    path = Path(relative_path)\n    base = RAW if path.parts[0] == 'raw' else PROC\n    return pd.read_csv(base.joinpath(*path.parts[1:]))\n\n",
           "print('Environment ready')\nprint(f'pandas: {pd.__version__} | numpy: {np.__version__}')"
         ]
       },
       {
         cell_type: "markdown", metadata: {},
-        source: ["## 1. Chargement des données\n"]
+        source: ["## 1. Load data\n"]
       },
       {
         cell_type: "code", metadata: {}, outputs: [], execution_count: null,
-        source: ["# df = load_raw('votre_fichier.csv', 'tabular_csv')\n# df.head()"]
+        source: ["# df = load_csv('raw/tabular_csv/my_file.csv')\n# df.head()"]
       },
       {
         cell_type: "markdown", metadata: {},
-        source: ["## 2. Exploration\n"]
+        source: ["## 2. Explore\n"]
       },
       {
         cell_type: "code", metadata: {}, outputs: [], execution_count: null,
-        source: ["# df.describe()\n# df.info()"]
+        source: ["# df.info()\n# df.describe(include='all')"]
       },
       {
         cell_type: "markdown", metadata: {},
-        source: ["## 3. Analyse\n\n*Développer l'analyse ici.*\n"]
+        source: ["## 3. Analyze\n\n*Develop the analysis here.*\n"]
       },
       {
         cell_type: "markdown", metadata: {},
-        source: ["## 4. Sauvegarde des résultats\n"]
+        source: ["## 4. Save results\n"]
       },
       {
         cell_type: "code", metadata: {}, outputs: [], execution_count: null,
         source: [
-          "# Exemple : sauvegarder une figure\n",
-          "# fig = plot_distribution(df['ma_variable'], title='Distribution', xlabel='Variable')\n",
-          `# save_fig(fig, rdm_name('fig01_distribution', ext='svg').replace('.svg',''), fmt='svg')`
+          "fig, ax = plt.subplots(figsize=(6, 4))\n",
+          "# sns.histplot(df['my_variable'], ax=ax)\n",
+          "ax.set_title('Distribution')\nfig.tight_layout()\n\n",
+          "out = RESULTS / 'figures' / 'fig01_distribution.png'\nout.parent.mkdir(parents=True, exist_ok=True)\nfig.savefig(out, dpi=150)\nprint(f'Saved: {out}')"
         ]
       }
     ]
@@ -676,32 +682,32 @@ work. If not, see https://creativecommons.org/licenses/by/2.0/.`,
       summary: `The database contents of ${p} are made available under the Open Database License (ODbL) v1.0. You are free to share, modify and use the database, provided you attribute the source, keep derivative databases under the same license, and do not restrict others' use. Full text: https://opendatacommons.org/licenses/odbl/1-0/.`,
     },
     "CC-BY-SA-4.0": {
-      name: "Creative Commons Attribution — Partage dans les Mêmes Conditions 4.0 (CC BY-SA 4.0)",
+      name: "Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)",
       url: "https://creativecommons.org/licenses/by-sa/4.0/",
       summary: `${p} is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License. \n\n You should have received a copy of the license along with this
 work. If not, see https://creativecommons.org/licenses/by-sa/4.0/.`,
     },
     "CC-BY-ND-4.0": {
-      name: "Creative Commons Attribution — Pas de Modification 4.0 (CC BY-ND 4.0)",
+      name: "Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0)",
       url: "https://creativecommons.org/licenses/by-nd/4.0/",
       summary: `${p} is licensed under a Creative Commons Attribution-NoDerivatives 4.0 International License.\n\nYou should have received a copy of the license along with this
 work. If not, see https://creativecommons.org/licenses/by-nd/4.0/.`,
     },
     "CC-BY-NC-4.0": {
-      name: "Creative Commons Attribution — Pas d'Utilisation Commerciale 4.0 (CC BY-NC 4.0)",
+      name: "Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)",
       url: "https://creativecommons.org/licenses/by-nc/4.0/",
       summary: `${p} is licensed under a Creative Commons Attribution-NonCommercial 4.0 International License.\n\nYou should have received a copy of the license along with this
 work. If not, see https://creativecommons.org/licenses/by-nc/4.0/.
 `,
     },
     "CC-BY-NC-SA-4.0": {
-      name: "Creative Commons Attribution — Pas d'Utilisation Commerciale — Partage dans les Mêmes Conditions 4.0 (CC BY-NC-SA 4.0)",
+      name: "Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)",
       url: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       summary: `${p} is licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License. \n\n You should have received a copy of the license along with this
 work. If not, see https://creativecommons.org/licenses/by-nc-sa/4.0/.`,
     },
     "CC-BY-NC-ND-4.0": {
-      name: "Creative Commons Attribution — Pas d'Utilisation Commerciale — Pas de Modification 4.0 (CC BY-NC-ND 4.0)",
+      name: "Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)",
       url: "https://creativecommons.org/licenses/by-nc-nd/4.0/",
       summary: `${p} is licensed under a Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License. \n\nYou should have received a copy of the license along with this
 work. If not, see https://creativecommons.org/licenses/by-nc-nd/4.0/.
@@ -883,7 +889,7 @@ ARE DISCLAIMED.`,
 
 // ── DMP STARTER (Phase 6 — SNSF template structure) ────────────────────────────
 export function buildDmpStarter(state, ctx) {
-  const p = state.projectName || "mon_projet";
+  const p = state.projectName || "my_project";
   const today = () => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -922,7 +928,7 @@ export function buildDmpStarter(state, ctx) {
   const reusedEntries = Object.entries(reused).filter(([id, r]) => r.sourceLicense);
   const reusedSection = reusedEntries.length > 0 ? `
 
-### 4.5 Sources réutilisées et licences applicables
+### 4.5 Reused sources and applicable licenses
 
 The following third-party sources are reused in this project, each under its own license:
 
@@ -938,13 +944,13 @@ ${reusedEntries.map(([id, r]) => `| ${id} | ${licenseFullName(r.sourceLicense)} 
 
 > Generated on ${today()} by ${CONFIG.institution.name} RDM Project Generator  
 > Complete sections marked *[To be completed]* and adapt to your project.  
-> Adaptez les sections à votre template DMP (SNSF, Horizon Europe, NIH, ERC, etc.).
+> Adapt these sections to your DMP template (SNSF, Horizon Europe, NIH, ERC, etc.).
 
 ---
 
-## 1. Types de données et collecte
+## 1. Data types and collection
 
-### 1.1 Description des données
+### 1.1 Data description
 
 | Dataset | Type | Format(s) | Volume |
 |---|---|---|---|
@@ -957,7 +963,7 @@ ${state.keywords ? `**Keywords:** ${state.keywords}\n` : ""}
 
 ---
 
-### 1.2 Méthodes de collecte ou de génération
+### 1.2 Collection or generation methods
 
 ${state.methodology ? `**Methodology:** ${state.methodology}\n\n` : ""}
 **File organisation:** The project follows a structured folder hierarchy (see README.md). Raw data is stored in \`01_Raw_Data/\` and is never modified. Processed data is in \`02_Processed_Data/\`.
@@ -970,7 +976,7 @@ ${state.methodology ? `**Methodology:** ${state.methodology}\n\n` : ""}
 
 ---
 
-### 1.3 Documentation et métadonnées associées
+### 1.3 Documentation and associated metadata
 
 The following documentation is included in the project package:
 - **README.md** — Project description, methodology, data overview, naming, license
@@ -982,49 +988,49 @@ The following documentation is included in the project package:
 
 ---
 
-## 2. Éthique, aspects légaux et sécurité
+## 2. Ethics, legal aspects and security
 
-${hasHumanData ? `### 2.1 Gestion des aspects éthiques
+${hasHumanData ? `### 2.1 Ethical aspects
 
 This project involves human data. The following measures apply:
-- ${state.humanData ? "Ethics authorization from competent committee (EPFL HREC or cantonal commission)" : fill}
+- ${state.humanData ? "Ethics authorization from competent committee (" + CONFIG.institution.ethicsCommittee + " or cantonal commission)" : fill}
 - Informed consent procedures in place
 - Data anonymization/pseudonymization where possible
 - Restricted access to sensitive data
 
-**Contact:** EPFL HREC — research@epfl.ch | EPFL DPO — dpo@epfl.ch
+**Contact:** ${CONFIG.institution.ethicsCommittee} — ${CONFIG.institution.ethicsEmail} | DPO — ${CONFIG.institution.dpoEmail}
 
 ` : `### 2.1 How will Ethical Issues be Addressed and Handled?
 
 No ethical issues are anticipated in this project.
 
 `}
-### 2.2 Accès aux données et sécurité
+### 2.2 Data access and security
 
 **Data access:** ${contributors.length ? `The following people have access:\n\n${contributors.map(c => `- ${c.firstName || ""} ${c.lastName || ""} (${c.role || "member"}) — ${c.email || "—"}`).join("\n")}` : "*[List who has access to which data]*"}
 
-${hasSensitive ? `**Security:** Sensitive/personal data requires restricted access. EPFL NAS with GASPAR authentication recommended.\n` : `**Security:** Standard EPFL IT security measures apply.\n`}
-**Backup:** EPFL NAS provides automated daily backups.
+${hasSensitive ? `**Security:** Sensitive/personal data requires restricted access. ${CONFIG.institution.storageService} with ${CONFIG.institution.authService} authentication recommended.\n` : `**Security:** Standard ${CONFIG.institution.name} IT security measures apply.\n`}
+**Backup:** ${CONFIG.institution.storageService} provides automated daily backups.
 
 ---
 
-### 2.3 Copyright et propriété intellectuelle
+### 2.3 Copyright and intellectual property
 
 **Data license:** ${dataLic}
 **Software license:** ${codeLic}
 
-${state.funder === "SNSF" ? "As recommended by EPFL and SNSF, data will be shared under CC-BY-4.0 unless restrictions apply." : "Licenses are indicated in LICENSE.md."}
+${state.funder === "SNSF" ? "As recommended by " + CONFIG.institution.name + " and SNSF, data will be shared under CC-BY-4.0 unless restrictions apply." : "Licenses are indicated in LICENSE.md."}
 
 ${hasSensitive ? "**Restrictions:** Some data may be subject to privacy or contractual limitations.\n" : ""}
-*[Contact EPFL TTO for patent issues: tto@epfl.ch]*
+*[Contact ${CONFIG.institution.name} TTO for patent issues: ${CONFIG.institution.ttoEmail}]*
 
 ---
 
-## 3. Stockage et conservation
+## 3. Storage and preservation
 
-### 3.1 Stockage et sauvegarde pendant le projet
+### 3.1 Storage and backup during the project
 
-**Primary storage:** EPFL NAS — automatic daily backups, access via GASPAR.
+**Primary storage:** ${CONFIG.institution.storageService} — automatic daily backups, access via ${CONFIG.institution.authService}.
 **Estimated storage:** ${dataRows.map(r => r.volume).filter(Boolean).join(", ") || fill}
 **Backup frequency:** Daily (automated)
 
@@ -1032,19 +1038,19 @@ ${hasSensitive ? "**Restrictions:** Some data may be subject to privacy or contr
 
 ---
 
-### 3.2 Plan de préservation à long terme
+### 3.2 Long-term preservation plan
 
-**Preservation platform:** [ACOUA](https://go.epfl.ch/acoua)
+**Preservation platform:** [${CONFIG.preservationRepository.name}](${CONFIG.preservationRepository.url})
 **Selection criteria:** Data underlying publications will be preserved.
 **Preparation:** Convert to open formats, clean, document.
-**Retention:** Minimum 10 years (SNSF recommendation).
+**Retention:** Minimum 10 years, or as required by your funder.
 **Start:** End of project or at publication.
 
 ---
 
-## 4. Partage et réutilisation
+## 4. Sharing and reuse
 
-### 4.1 Modalités de partage
+### 4.1 Sharing modalities
 
 **Repository:** [Zenodo](https://zenodo.org) — DOI, standardised metadata, FAIR-aligned.
 **License:** ${dataLic}
@@ -1052,13 +1058,13 @@ ${hasSensitive ? "**Restrictions:** Some data may be subject to privacy or contr
 
 ---
 
-### 4.2 Limitations éventuelles (données sensibles)
+### 4.2 Possible limitations (sensitive data)
 
 ${hasSensitive ? `**Yes.** Sensitive/personal data will be anonymised before sharing, or access restricted if anonymisation is not possible. Contact ${CONFIG.institution.email} for support.` : "No limitations anticipated. Data will be shared as openly as possible."}
 
 ---
 
-### 4.3 Conformité FAIR du dépôt choisi
+### 4.3 FAIR compliance of the chosen repository
 
 **Findable:** Zenodo assigns DOIs, supports rich metadata and standardised keywords. Dataset title, description, and authors are documented in English.
 
@@ -1071,7 +1077,7 @@ ${hasSensitive ? `**Yes.** Sensitive/personal data will be anonymised before sha
 [YES] — Zenodo, DOI, rich metadata, license selection, preservation plan.
 [NO] — *[Explain why if not]*
 
-### 4.4 Organisme à but non lucratif
+### 4.4 Non-profit organisation
 
 [YES] — Zenodo is operated by CERN, a non-profit organisation.
 [NO] — *[Explain why if not]*${reusedSection}
@@ -1080,113 +1086,6 @@ ${hasSensitive ? `**Yes.** Sensitive/personal data will be anonymised before sha
 > Generated by ${CONFIG.institution.name} RDM Project Generator. Review and adapt to your project needs.  
 > Support: ${CONFIG.institution.email} | ${CONFIG.institution.website}
 `;
-}
-
-// ── Tree preview (moved from app.js) ───────────────────────────────────────────
-export function buildTreePreview(ctx) {
-  if (!ctx) ctx = evaluateState(STATE);
-  const p = (STATE.projectName || "mon_projet").replace(/[^a-zA-Z0-9_]/g, "_");
-  const lines = [];
-
-  lines.push(p + "/");
-
-  function branch(indent, name, isLast, extra = "") {
-    lines.push(`${indent}${isLast ? "└── " : "├── "}${name}${extra}`);
-    return indent + (isLast ? "    " : "│   ");
-  }
-
-  const customFolders = STATE._customFolders;
-  if (customFolders && Object.keys(customFolders).length > 0) {
-    const activePaths = Object.entries(customFolders)
-      .filter(([, active]) => active)
-      .map(([path]) => path)
-      .sort();
-    const groups = {};
-    activePaths.forEach(path => {
-      const parts = path.split("/");
-      const top = parts[0];
-      if (!groups[top]) groups[top] = [];
-      if (parts.length > 1) {
-        groups[top].push(parts.slice(1).join("/"));
-      }
-    });
-    const topKeys = Object.keys(groups).sort();
-    topKeys.forEach((name, i) => {
-      const isLast = i === topKeys.length - 1;
-      const children = groups[name].sort();
-      const childIndent = branch("", name + "/", isLast);
-      if (children.length > 0) {
-        children.forEach((child, j) => {
-          const childIsLast = j === children.length - 1;
-          lines.push(`${childIndent}${childIsLast ? "└── " : "├── "}${child}/`);
-        });
-      }
-    });
-    const rootFiles = ["README.md", "NAMING_CONVENTIONS.md", "config_rdm.json"];
-    if (STATE.generateGitignore) rootFiles.push(".gitignore");
-    if (ctx.hasCode) rootFiles.push("CHANGELOG.md");
-    rootFiles.push("LICENSE.md");
-    rootFiles.forEach((f, i) => {
-      lines.push(`${i === rootFiles.length - 1 ? "└" : "├"}── ${f}`);
-    });
-    return lines.join("\n");
-  }
-
-  const topLevel = [
-    ["00_Admin/", false, ["protocols/", "ethics/", "contracts/", "dmp/"]],
-    ["01_Raw_Data/", false, ctx.dataFolders.map(d => d.raw + "/")],
-    ["02_Processed_Data/", false, [...ctx.dataFolders.map(d => d.proc + "/"), "merged/"]],
-    ["03_Analysis/", false, buildAnalysisFolders()],
-    ["04_Results/", false, ["figures/", "tables/", "reports/"]],
-    ["05_Publications/", false, ["manuscripts/", "posters/", "presentations/"]],
-    ["Documentation/", false, []],
-    ["Checklists/", false, []],
-    ["Resources/", false, ctx.activeResources.map(r => r.file)],
-  ];
-
-  if (ctx.hasCode) {
-    topLevel.splice(6, 0, ["06_Code/", false, ["src/", "tests/", "docs/"]]);
-  }
-
-  if (ctx.activeFolders.some(f => f.id === "sensitive_data")) {
-    topLevel.push(["Sensitive_Data/   [accès restreint]", false, ["raw_restricted/", "anonymized/", "consent_forms/"]]);
-  }
-  if (ctx.activeFolders.some(f => f.id === "multisite")) {
-    topLevel.push(["Multi_Site/", false, ["site_A/", "site_B/", "harmonization/"]]);
-  }
-  if (ctx.activeFolders.some(f => f.id === "external_collab")) {
-    topLevel.push(["External_Collab/", false, ["incoming/", "outgoing/"]]);
-  }
-  if (ctx.activeFolders.some(f => f.id === "hpc")) {
-    topLevel.push(["HPC_Jobs/", false, ["scripts/", "logs/", "configs/"]]);
-  }
-
-  const rootFiles = ["README.md", "NAMING_CONVENTIONS.md", "config_rdm.json"];
-  if (STATE.generateGitignore) rootFiles.push(".gitignore");
-  if (ctx.hasCode) rootFiles.push("CHANGELOG.md");
-  rootFiles.push("LICENSE.md");
-
-  topLevel.forEach(([name, last, children], i) => {
-    const isLast = i === topLevel.length - 1 && rootFiles.length === 0;
-    const childIndent = branch("", name, isLast);
-    children.slice(0, 4).forEach((child, j) => {
-      const childIsLast = j === Math.min(children.length, 4) - 1;
-      lines.push(`${childIndent}${childIsLast && children.length <= 4 ? "└" : "├"}── ${child}`);
-    });
-    if (children.length > 4) lines.push(`${childIndent}└── … (${children.length - 4} autres)`);
-  });
-
-  rootFiles.forEach((f, i) => {
-    lines.push(`${i === rootFiles.length - 1 ? "└" : "├"}── ${f}`);
-  });
-
-  return lines.join("\n");
-
-  function buildAnalysisFolders() {
-    const folders = ["statistical/", "exploratory/"];
-    if (ctx.hasCode && STATE.generateNotebook) folders.unshift("notebooks/");
-    return folders;
-  }
 }
 
 // ── Summary for result screen (moved from app.js) ──────────────────────────────

@@ -1,6 +1,6 @@
 // form.js — Form binding, table sync, and import/export logic
 
-import { STATE, resetState } from "./state.js";
+import { STATE, resetState, serializeState } from "./state.js";
 import { goToStep } from "./app.js";
 import { t, setLang, applyLang } from "./i18n.js";
 
@@ -38,7 +38,7 @@ export function bindChip(containerId, stateKey, multi = true) {
         STATE[stateKey] = v;
       } else {
         chip.classList.toggle("on");
-        const arr = STATE[stateKey];
+        const arr = Array.isArray(STATE[stateKey]) ? STATE[stateKey] : (STATE[stateKey] = []);
         const idx = arr.indexOf(v);
         if (idx === -1) arr.push(v); else arr.splice(idx, 1);
       }
@@ -87,6 +87,16 @@ export function bindSelect(id, stateKey) {
 }
 
 // ── Data table sync ──────────────────────────────────────────────────────────
+function markUnknownDataTypes() {
+  const known = new Set(Array.from(document.querySelectorAll("#datalist-types option")).map(o => o.value));
+  document.querySelectorAll("#data-table-body .dt-type").forEach(input => {
+    const v = input.value.trim();
+    const unknown = v !== "" && !known.has(v);
+    input.classList.toggle("unknown-type", unknown);
+    input.title = unknown ? t("form.type.unknown") : "";
+  });
+}
+
 export function syncDataTable() {
   const rows = document.querySelectorAll("#data-table-body tr");
   STATE.dataDescription = Array.from(rows).map(tr => ({
@@ -98,6 +108,7 @@ export function syncDataTable() {
     identifier: tr.querySelector(".dt-id")?.value || "",
     origin: tr.querySelector(".dt-origin")?.value || "generated",
   })).filter(r => r.type || r.identifier);
+  markUnknownDataTypes();
   window._rdm.updateLicenseSections();
   syncReusedTable();
   window._rdm.renderFolderTree();
@@ -106,7 +117,7 @@ export function syncDataTable() {
 export function addDataRow() {
   const tbody = document.getElementById("data-table-body");
   const tr = document.createElement("tr");
-  tr.innerHTML = `<td><input type="text" class="dt-id" placeholder="tabular_data"/></td><td><input type="text" class="dt-type" placeholder="${t("form.type.ph")}" list="datalist-types"/></td><td><input type="text" class="dt-format" placeholder="CSV, Parquet"/></td><td><input type="text" class="dt-volume" placeholder="${t("form.volume.ph")}"/></td><td style="text-align:center"><input type="checkbox" class="dt-sensitive"/></td><td style="text-align:center"><input type="checkbox" class="dt-personal"/></td><td><select class="dt-origin" style="width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--line-2);border-radius:var(--r)"><option value="generated">${t("form.origin.generated")}</option><option value="reused">${t("form.origin.reused")}</option></select></td><td><button class="btn-icon" onclick="this.closest('tr').remove();_rdm.syncDataTable()" title="${t("form.delete")}">✕</button></td>`;
+  tr.innerHTML = `<td><input type="text" class="dt-id" placeholder="tabular_data"/></td><td><input type="text" class="dt-type" placeholder="${t("form.type.ph")}" data-i18n-ph="form.type.ph" list="datalist-types"/></td><td><input type="text" class="dt-format" placeholder="CSV, Parquet"/></td><td><input type="text" class="dt-volume" placeholder="${t("form.volume.ph")}" data-i18n-ph="form.volume.ph"/></td><td style="text-align:center"><input type="checkbox" class="dt-sensitive" aria-label="${t("data_table.sensitive")}"/></td><td style="text-align:center"><input type="checkbox" class="dt-personal" aria-label="${t("data_table.personal")}"/></td><td><select class="dt-origin" style="width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--line-2);border-radius:var(--r)"><option value="generated" data-i18n="form.origin.generated">${t("form.origin.generated")}</option><option value="reused" data-i18n="form.origin.reused">${t("form.origin.reused")}</option></select></td><td><button class="btn-icon" onclick="this.closest('tr').remove();_rdm.syncDataTable()" title="${t("form.delete")}" data-i18n-title="form.delete">✕</button></td>`;
   tbody.appendChild(tr);
   tr.querySelector(".dt-id").focus();
 }
@@ -122,16 +133,15 @@ export function syncCodeTable() {
   })).filter(r => r.identifier);
   window._rdm.updateLicenseSections();
   syncReusedTable();
-  const hasGeneratedCode = STATE.codeDescription.some(r => r.origin === "generated");
   const opts = document.getElementById("code-options");
-  if (opts) opts.style.display = hasGeneratedCode ? "block" : "none";
+  if (opts) opts.style.display = STATE.codeDescription.length > 0 ? "block" : "none";
   window._rdm.renderFolderTree();
 }
 
 export function addCodeRow() {
   const tbody = document.getElementById("code-table-body");
   const tr = document.createElement("tr");
-  tr.innerHTML = `<td><input type="text" class="ct-id" placeholder="src_analysis"/></td><td><input type="text" class="ct-lang" placeholder="Python 3" list="datalist-langs"/></td><td><input type="text" class="ct-repo" placeholder="gitlab.epfl.ch/…"/></td><td><select class="ct-origin" style="width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--line-2);border-radius:var(--r)"><option value="generated">${t("form.origin.generated")}</option><option value="reused">${t("form.origin.reused")}</option></select></td><td><button class="btn-icon" onclick="this.closest('tr').remove();_rdm.syncCodeTable()" title="${t("form.delete")}">✕</button></td>`;
+  tr.innerHTML = `<td><input type="text" class="ct-id" placeholder="src_analysis"/></td><td><input type="text" class="ct-lang" placeholder="Python 3" list="datalist-langs"/></td><td><input type="text" class="ct-repo" placeholder="gitlab.epfl.ch/…"/></td><td><select class="ct-origin" style="width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--line-2);border-radius:var(--r)"><option value="generated" data-i18n="form.origin.generated">${t("form.origin.generated")}</option><option value="reused" data-i18n="form.origin.reused">${t("form.origin.reused")}</option></select></td><td><button class="btn-icon" onclick="this.closest('tr').remove();_rdm.syncCodeTable()" title="${t("form.delete")}" data-i18n-title="form.delete">✕</button></td>`;
   tbody.appendChild(tr);
   tr.querySelector(".ct-id").focus();
 }
@@ -172,6 +182,7 @@ export function syncReusedTable() {
   if (ids.length === 0) {
     tbody.innerHTML = "";
     if (section) section.style.display = "none";
+    window._rdm.updateLicenseWarnings();
     return;
   }
   if (section) section.style.display = "block";
@@ -185,7 +196,7 @@ export function syncReusedTable() {
     const safeLink = escapeAttr(r.link || "");
     const safeCitation = escapeAttr(r.citation || "");
     return `<tr>
-      <td><span class="rs-id" role="button" tabindex="0" style="cursor:pointer;color:var(--teal);text-decoration:underline" title="${t("form.view_source")}" data-id="${safeId}">${icon} ${displayId}</span></td>
+      <td><span class="rs-id" role="button" tabindex="0" style="cursor:pointer;color:var(--teal);text-decoration:underline" title="${t("form.view_source")}" data-i18n-title="form.view_source" data-id="${safeId}">${icon} ${displayId}</span></td>
       <td><input type="text" class="rs-doi" value="${safeDoi}" placeholder="10.5281/zenodo.…" style="width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--line-2);border-radius:var(--r)"/></td>
       <td><input type="text" class="rs-link" value="${safeLink}" placeholder="https://github.com/…" style="width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--line-2);border-radius:var(--r)"/></td>
       <td><select class="rs-license" style="width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--line-2);border-radius:var(--r)">
@@ -210,8 +221,8 @@ export function syncReusedTable() {
         </optgroup>
         <option value="restricted">${t("form.restricted")}</option>
       </select></td>
-      <td><input type="text" class="rs-citation" value="${safeCitation}" placeholder="${t("form.citation.ph")}" style="width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--line-2);border-radius:var(--r)"/></td>
-      <td><button class="btn-icon rs-remove" data-id="${safeId}" title="${t("form.delete")}" aria-label="${t("form.delete")}">✕</button></td>
+      <td><input type="text" class="rs-citation" value="${safeCitation}" placeholder="${t("form.citation.ph")}" data-i18n-ph="form.citation.ph" style="width:100%;padding:4px 6px;font-size:11px;border:1px solid var(--line-2);border-radius:var(--r)"/></td>
+      <td><button class="btn-icon rs-remove" data-id="${safeId}" title="${t("form.delete")}" data-i18n-title="form.delete" aria-label="${t("form.delete")}">✕</button></td>
     </tr>`;
   }).join("");
 
@@ -297,12 +308,50 @@ export function syncContributors() {
 export function addContributorRow() {
   const tbody = document.getElementById("contributors-body");
   const tr = document.createElement("tr");
-  tr.innerHTML = `<td><input type="text" class="ct-last" placeholder="Doe"/></td><td><input type="text" class="ct-first" placeholder="Jane"/></td><td><input type="email" class="ct-email" placeholder="jane.doe@epfl.ch"/></td><td><input type="text" class="ct-orcid" placeholder="0000-0000-0000-0000"/></td><td><input type="text" class="ct-ror" placeholder="https://ror.org/..."/></td><td><select class="ct-role" style="width:100%;padding:6px 8px;font-size:12px;border:1px solid var(--line-2);border-radius:var(--r)"><option value="">—</option><option value="Project leader">Project leader</option><option value="Principal investigator">Principal investigator</option><option value="Project manager">Project manager</option><option value="Data collector">Data collector</option><option value="Data curator">Data curator</option><option value="Data manager">Data manager</option><option value="Researcher">Researcher</option><option value="Supervisor">Supervisor</option><option value="Contact person">Contact person</option><option value="Producer">Producer</option><option value="Editor">Editor</option><option value="Distributor">Distributor</option><option value="Sponsor">Sponsor</option><option value="Hosting institution">Hosting institution</option><option value="Other">Other</option></select></td><td><button class="btn-icon" onclick="this.closest('tr').remove();_rdm.syncContributors()" title="${t("form.delete")}">✕</button></td>`;
+  tr.innerHTML = `<td><input type="text" class="ct-last" placeholder="Doe"/></td><td><input type="text" class="ct-first" placeholder="Jane"/></td><td><input type="email" class="ct-email" placeholder="jane.doe@epfl.ch"/></td><td><input type="text" class="ct-orcid" placeholder="0000-0000-0000-0000"/></td><td><input type="text" class="ct-ror" placeholder="https://ror.org/..."/></td><td><select class="ct-role" style="width:100%;padding:6px 8px;font-size:12px;border:1px solid var(--line-2);border-radius:var(--r)"><option value="">—</option><option value="Project leader" data-i18n="role.project_leader">Project leader</option><option value="Principal investigator">Principal investigator</option><option value="Project manager" data-i18n="role.project_manager">Project manager</option><option value="Data collector" data-i18n="role.data_collector">Data collector</option><option value="Data curator" data-i18n="role.data_curator">Data curator</option><option value="Data manager" data-i18n="role.data_manager">Data manager</option><option value="Researcher" data-i18n="role.researcher">Researcher</option><option value="Supervisor" data-i18n="role.supervisor">Supervisor</option><option value="Contact person" data-i18n="role.contact_person">Contact person</option><option value="Producer" data-i18n="role.producer">Producer</option><option value="Editor" data-i18n="role.editor">Editor</option><option value="Distributor" data-i18n="role.distributor">Distributor</option><option value="Sponsor" data-i18n="role.sponsor">Sponsor</option><option value="Hosting institution" data-i18n="role.hosting_institution">Hosting institution</option><option value="Other" data-i18n="role.other">Other</option></select></td><td><button class="btn-icon" onclick="this.closest('tr').remove();_rdm.syncContributors()" title="${t("form.delete")}" data-i18n-title="form.delete">✕</button></td>`;
   tbody.appendChild(tr);
   tr.querySelector(".ct-last").focus();
 }
 
 // ── Import / Export ──────────────────────────────────────────────────────────
+// Accepts both generated formats: rdm_config.json ({ state }) and
+// config_rdm.json ({ project, data, compliance, technical }).
+export function stateFromConfigFile(data) {
+  if (!data || typeof data !== "object") return null;
+  if (data.state && typeof data.state === "object") return data.state;
+  if (!data.project) return null;
+  const types = Array.isArray(data.data?.types) ? data.data.types : [];
+  return {
+    projectName: data.project.name || "",
+    unit: data.project.unit || "",
+    multisite: !!data.project.multisite,
+    humanData: !!data.project.human_data,
+    multiTeam: !!data.project.multi_team,
+    funder: data.compliance?.funder || null,
+    dataLicense: data.compliance?.data_license || "CC-BY-4.0",
+    codeLicense: data.compliance?.code_license || "MIT",
+    generateNotebook: !!data.technical?.generate_notebook,
+    generateGitignore: !!data.technical?.generate_gitignore,
+    dataDescription: types.map(type => ({
+      type, format: "", volume: "", identifier: "",
+      sensitive: !!data.data?.sensitive, personal: !!data.data?.personal,
+      origin: "generated",
+    })),
+  };
+}
+
+export function exportConfig() {
+  const blob = new Blob([JSON.stringify(serializeState(), null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${(STATE.projectName || "project").replace(/[^a-zA-Z0-9_-]/g, "_")}_rdm_config.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 export function importConfig(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -310,13 +359,12 @@ export function importConfig(event) {
   reader.onload = function(e) {
     try {
       const data = JSON.parse(e.target.result);
-      if (!data || typeof data !== "object" || !data.state || typeof data.state !== "object") {
-        throw new Error("Invalid config file");
-      }
+      const incoming = stateFromConfigFile(data);
+      if (!incoming) throw new Error("Invalid config file");
       // An import replaces the current session instead of merging into it.
       resetState();
       const allowedKeys = new Set(Object.keys(STATE));
-      Object.entries(data.state).forEach(([key, value]) => {
+      Object.entries(incoming).forEach(([key, value]) => {
         if (allowedKeys.has(key) && key !== "_customFolders") STATE[key] = value;
       });
       ["contributors", "dataDescription", "codeDescription"].forEach(k => {

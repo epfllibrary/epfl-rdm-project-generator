@@ -18,12 +18,13 @@ node tests/tests.js
 
 All tests are in a single file `tests.js`:
 
-| Section | File tested | Tests | Description |
-|---|---|---|---|
-| `rules.js — evaluateState` | `rules.js` | 1–10 | Conditional rule evaluation with various state combinations |
-| `templates.js` | `templates.js` | 11–16i | Content generation for README, naming conventions, DMP, licenses, notebooks, etc. |
-| `zipgen.js` | `zipgen.js` | 17–19 | ZIP entry creation and valid ZIP buffer assembly |
-| `i18n.js` | `i18n.js` | 20–23 | Translation function, missing key handling, template strings |
+| Section | File tested | Description |
+|---|---|---|
+| `rules.js — evaluateState` | `rules.js` | Conditional rule evaluation, deduplication and resource filtering |
+| `templates.js` | `templates.js` | Content generation for README, naming conventions, DMP, licenses, notebooks, etc. |
+| `zipgen.js` | `zipgen.js` | ZIP entry creation, valid ZIP buffer assembly and UTF-8 flag |
+| `i18n.js` | `i18n.js` | Translation function, missing key handling, template strings |
+| `reusedSources / config` | `state.js`, `form.js` | State serialization and import of both generated config formats |
 
 ## Coverage areas
 

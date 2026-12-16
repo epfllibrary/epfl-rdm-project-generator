@@ -1,7 +1,7 @@
 // app.js — Logique principale de l'application RDM Generator
 
-import { STATE } from "./state.js";
-import { RULES, evaluateState } from "./rules.js";
+import { STATE, serializeState } from "./state.js";
+import { evaluateState } from "./rules.js";
 import * as T from "./templates.js";
 import { makeFileEntry, makeDirEntry, downloadZip } from "./zipgen.js";
 import CONFIG from "./config.js";
@@ -53,7 +53,8 @@ function updateNav() {
     fill.style.width = pct + "%";
     fill.setAttribute("aria-valuenow", pct);
   }
-  document.getElementById("prog-pct").textContent = pct + "%";
+  const pctEl = document.getElementById("prog-pct");
+  if (pctEl) pctEl.textContent = pct + "%";
   // top-step géré par updateDynamicTexts() dans index.html (i18n-aware)
 
   document.querySelectorAll(".nav-step").forEach((el, i) => {
@@ -63,74 +64,6 @@ function updateNav() {
   });
 }
 
-// ── Liaison des champs de formulaire ──────────────────────────────────────────
-export function bindInput(id, stateKey) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.addEventListener("input", () => {
-    STATE[stateKey] = el.value.trim();
-  });
-}
-
-export function bindChip(containerId, stateKey, multi = true) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-  container.querySelectorAll("[data-v]").forEach(chip => {
-    chip.addEventListener("click", () => {
-      const v = chip.dataset.v;
-      if (!multi) {
-        container.querySelectorAll("[data-v]").forEach(c => c.classList.remove("on"));
-        chip.classList.add("on");
-        STATE[stateKey] = v;
-      } else {
-        chip.classList.toggle("on");
-        const arr = STATE[stateKey];
-        const idx = arr.indexOf(v);
-        if (idx === -1) arr.push(v); else arr.splice(idx, 1);
-      }
-    });
-  });
-}
-
-export function bindToggle(containerId, stateKey) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-  container.querySelectorAll("[data-v]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      container.querySelectorAll("[data-v]").forEach(b => b.classList.remove("on"));
-      btn.classList.add("on");
-      STATE[stateKey] = btn.dataset.v;
-    });
-  });
-}
-
-export function bindRadio(containerId, stateKey) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-  container.querySelectorAll("[data-v]").forEach(card => {
-    card.addEventListener("click", () => {
-      container.querySelectorAll("[data-v]").forEach(c => c.classList.remove("on"));
-      card.classList.add("on");
-      STATE[stateKey] = card.dataset.v;
-    });
-  });
-}
-
-export function bindCheckbox(id, stateKey) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.addEventListener("change", () => {
-    STATE[stateKey] = el.checked;
-  });
-}
-
-export function bindSelect(id, stateKey) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.addEventListener("change", () => {
-    STATE[stateKey] = el.value;
-  });
-}
 
 // ── Assemblage du ZIP ─────────────────────────────────────────────────────────
 export async function assembleAndDownload(onProgress) {
@@ -233,31 +166,7 @@ export async function assembleAndDownload(onProgress) {
   file("00_Admin/dmp/DMP_STARTER.md", T.buildDmpStarter(STATE, ctx));
 
   // ── Export configuration ──────────────────────────────────────────────────────
-  file("rdm_config.json", JSON.stringify({
-    generated: new Date().toISOString(),
-    version: "2.0.0",
-    state: {
-      projectName: STATE.projectName,
-      unit: STATE.unit,
-      grantNumber: STATE.grantNumber,
-      projectDescription: STATE.projectDescription,
-      methodology: STATE.methodology,
-      keywords: STATE.keywords,
-      funder: STATE.funder,
-      contributors: STATE.contributors,
-      multisite: STATE.multisite,
-      humanData: STATE.humanData,
-      multiTeam: STATE.multiTeam,
-      dataDescription: STATE.dataDescription,
-      codeDescription: STATE.codeDescription,
-      namingPattern: STATE.namingPattern,
-      dataLicense: STATE.dataLicense,
-      codeLicense: STATE.codeLicense,
-      generateNotebook: STATE.generateNotebook,
-      generateGitignore: STATE.generateGitignore,
-      reusedSources: STATE.reusedSources,
-    }
-  }, null, 2));
+  file("rdm_config.json", JSON.stringify(serializeState(), null, 2));
 
   onProgress?.(80, `Fetching ${CONFIG.institution.name} resources…`);
 

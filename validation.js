@@ -2,7 +2,7 @@
 // Single source of truth for all validation logic
 
 import { STATE } from "./state.js";
-import { getStep } from "./app.js";
+import { getStep, goToStep } from "./app.js";
 
 // ── License compatibility check (pure function) ──────────────────────────────
 export function checkLicenseCompatibility(reusedSources, dataLicense, codeLicense) {
@@ -85,11 +85,13 @@ export const STEP_RULES = [
     const dataLic = STATE.dataLicense || "CC-BY-4.0";
     const codeLic = STATE.codeLicense || "MIT";
     const { dataWarnings, codeWarnings } = checkLicenseCompatibility(STATE.reusedSources, dataLic, codeLic);
+    // Compatibility issues are warnings: they are displayed but do not
+    // prevent the user from generating the project knowingly.
     if (dataWarnings.length > 0) {
-      errors.push({ id: "compat-warn-data", msg: t("lic.compat.warn", dataWarnings.length) });
+      errors.push({ id: "compat-warn-data", msg: t("lic.compat.warn", dataWarnings.length), warning: true });
     }
     if (codeWarnings.length > 0) {
-      errors.push({ id: "compat-warn-code", msg: t("lic.compat.warn", codeWarnings.length) });
+      errors.push({ id: "compat-warn-code", msg: t("lic.compat.warn", codeWarnings.length), warning: true });
     }
     return errors;
   },
@@ -98,16 +100,39 @@ export const STEP_RULES = [
 ];
 
 // ── Validation functions ─────────────────────────────────────────────────────
-export function validate() {
-  clearAllErrors();
-  const step = getStep();
+export function validateStep(step, { show = true } = {}) {
   if (step >= STEP_RULES.length) return true;
   const errors = STEP_RULES[step]();
-  if (!errors.length) return true;
-  errors.forEach(showError);
-  const firstEl = document.getElementById(errors[0].id);
-  if (firstEl) firstEl.scrollIntoView({ behavior: "smooth", block: "center" });
-  return false;
+  const blocking = errors.filter(e => !e.warning);
+  if (show) errors.forEach(showError);
+  if (blocking.length) {
+    if (show) {
+      const firstEl = document.getElementById(blocking[0].id);
+      if (firstEl) firstEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    return false;
+  }
+  return true;
+}
+
+export function validate() {
+  clearAllErrors();
+  return validateStep(getStep());
+}
+
+// Validates every step up to `step` (used before generating the result).
+// Navigates to the first step with a blocking error, if any.
+export function validateUpTo(step) {
+  clearAllErrors();
+  for (let s = 0; s <= step; s++) {
+    if (!validateStep(s)) {
+      goToStep(s);
+      const firstEl = document.querySelector(`#step-${s} .has-error`);
+      if (firstEl) firstEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      return false;
+    }
+  }
+  return true;
 }
 
 export function showError({ id, msg }) {
@@ -116,13 +141,17 @@ export function showError({ id, msg }) {
   if (el.dataset.prevDisplay === undefined) el.dataset.prevDisplay = el.style.display;
   el.style.display = "block";
   el.classList.add("has-error");
+  el.setAttribute("aria-invalid", "true");
   // Anchor the message to this element (not to the first error of the card).
   let err = el.nextElementSibling;
   if (!err || !err.classList.contains("field-error")) {
     err = document.createElement("div");
     err.className = "field-error";
+    err.setAttribute("role", "alert");
     el.insertAdjacentElement("afterend", err);
   }
+  err.id = `${id}-error`;
+  el.setAttribute("aria-describedby", err.id);
   err.textContent = err.textContent ? `${err.textContent} · ${msg}` : msg;
 }
 
@@ -130,6 +159,8 @@ export function clearError(id) {
   const el = document.getElementById(id);
   if (!el) return;
   el.classList.remove("has-error");
+  el.removeAttribute("aria-invalid");
+  el.removeAttribute("aria-describedby");
   if (el.dataset.prevDisplay !== undefined) {
     el.style.display = el.dataset.prevDisplay;
     delete el.dataset.prevDisplay;
@@ -141,6 +172,8 @@ export function clearError(id) {
 export function clearAllErrors() {
   document.querySelectorAll(".has-error").forEach(el => {
     el.classList.remove("has-error");
+    el.removeAttribute("aria-invalid");
+    el.removeAttribute("aria-describedby");
     if (el.dataset.prevDisplay !== undefined) {
       el.style.display = el.dataset.prevDisplay;
       delete el.dataset.prevDisplay;

@@ -59,6 +59,9 @@ function makeFileEntry(name, content) {
 // ── Construction du ZIP ────────────────────────────────────────────────────────
 export function buildZipBuffer(entries) {
   // entries = [{ name, content (Uint8Array), isDir }]
+  if (entries.length > 0xFFFF) {
+    throw new Error("Too many entries for a ZIP archive without ZIP64");
+  }
   const localHeaders = [];
   const centralDirs = [];
   let offset = 0;
@@ -66,15 +69,20 @@ export function buildZipBuffer(entries) {
   for (const entry of entries) {
     const nameBytes = enc.encode(entry.name);
     const data = entry.content;
+    if (data.length > 0xFFFFFFFF) {
+      throw new Error(`File too large for a ZIP archive without ZIP64: ${entry.name}`);
+    }
     const crc = entry.isDir ? 0 : crc32(data);
     const sz = data.length;
     const dosDate = dosDateTimeNow();
+    // Bit 11 of the general purpose flags tells readers the name is UTF-8.
+    const flags = nameBytes.some(b => b > 0x7F) ? 0x0800 : 0;
 
     // Local file header (30 bytes + name)
     const lh = new BinaryWriter(30 + nameBytes.length);
     lh.u32(0x04034b50)      // signature
       .u16(20)              // version needed
-      .u16(0)               // flags
+      .u16(flags)           // flags
       .u16(0)               // compression: STORE
       .u16(dosDate.time)    // mod time
       .u16(dosDate.date)    // mod date
@@ -90,9 +98,9 @@ export function buildZipBuffer(entries) {
     // Central directory entry (46 bytes + name)
     const cd = new BinaryWriter(46 + nameBytes.length);
     cd.u32(0x02014b50)      // central dir signature
-      .u16(20)              // version made by
+      .u16(0x0314)          // version made by: Unix, 2.0
       .u16(20)              // version needed
-      .u16(0)               // flags
+      .u16(flags)           // flags
       .u16(0)               // compression: STORE
       .u16(dosDate.time)    // mod time
       .u16(dosDate.date)    // mod date
@@ -118,6 +126,9 @@ export function buildZipBuffer(entries) {
   const cdOffset = offset;
   const cdSize = cdBytes.length;
   const count = entries.length;
+  if (cdOffset + cdSize > 0xFFFFFFFF) {
+    throw new Error("Archive too large for a ZIP without ZIP64");
+  }
 
   // End of central directory record
   const eocd = new BinaryWriter(22);
