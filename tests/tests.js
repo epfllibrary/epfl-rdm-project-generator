@@ -106,12 +106,12 @@ const emptyConfig = {
 
   // Fast Guides and DPA Template are active (condition: projectName !== "" — undefined !== "" → true)
   assert(
-    ctx.activeResources.some((r) => r.id === "fast_guides"),
-    "empty: fast_guides resource is active",
+    ctx.activeResources.some((r) => r.file === "Fast_Guides_EPFL.pdf"),
+    "empty: Fast_Guides_EPFL.pdf resource is active",
   );
   assert(
-    ctx.activeResources.some((r) => r.id === "DPA_Template"),
-    "empty: DPA_Template resource is active",
+    ctx.activeResources.some((r) => r.file === "DPA_Template.docx"),
+    "empty: DPA_Template.docx resource is active",
   );
 })();
 
@@ -171,8 +171,8 @@ const emptyConfig = {
   const ctx = evaluateState(state);
 
   assert(
-    ctx.activeResources.some((r) => r.id === "RDM_Strategy_EPFL"),
-    "multiTeam: RDM_Strategy_EPFL resource is active",
+    ctx.activeResources.some((r) => r.file === "RDM_Strategy_EPFL.docx"),
+    "multiTeam: RDM_Strategy_EPFL.docx resource is active",
   );
   assert(
     ctx.activeFolders.some((f) => f.id === "external_collab"),
@@ -222,6 +222,19 @@ const emptyConfig = {
     "tabular_csv",
     "dataDesc: dataFolders[0].raw === tabular_csv",
   );
+})();
+
+// Test 6b: two rows of the same type must not duplicate data folders
+(function testDuplicateDataTypes() {
+  const state = {
+    ...emptyConfig,
+    dataDescription: [
+      { type: "Tabulaire / CSV", identifier: "a" },
+      { type: "Tabulaire / CSV", identifier: "b" },
+    ],
+  };
+  const ctx = evaluateState(state);
+  assert(ctx.dataFolders.length === 1, "dataTypes: duplicate types produce a single folder");
 })();
 
 // Test 7: dataDescription with sensitive/personal
@@ -278,14 +291,14 @@ const emptyConfig = {
     ctx.funderMeta.requirements.some((r) => r.includes("DMP")),
     "SNSF: requirements mention DMP",
   );
-  // SNSF resources active
+  // All resources are active when projectName is defined (config.js flat list)
   assert(
-    ctx.activeResources.some((r) => r.id === "DMP_SNSF"),
-    "SNSF: DMP_SNSF resource active",
+    ctx.activeResources.some((r) => r.file === "DMP_SNSF.odt"),
+    "SNSF: DMP_SNSF.odt resource active",
   );
   assert(
-    ctx.activeResources.some((r) => r.id === "DMP_SNSF_EPFL_Help"),
-    "SNSF: DMP_SNSF_EPFL_Help resource active",
+    ctx.activeResources.some((r) => r.file === "DMP_SNSF_EPFL_Help.pdf"),
+    "SNSF: DMP_SNSF_EPFL_Help.pdf resource active",
   );
 })();
 
@@ -309,8 +322,8 @@ const emptyConfig = {
     "HorizonEU: requirements not empty",
   );
   assert(
-    ctx.activeResources.some((r) => r.id === "DMP_H2020"),
-    "HorizonEU: DMP_H2020 resource active",
+    ctx.activeResources.some((r) => r.file === "DMP_H2020.pdf"),
+    "HorizonEU: DMP_H2020.pdf resource active",
   );
 })();
 
@@ -343,8 +356,8 @@ const emptyConfig = {
   );
   // NIH resource active
   assert(
-    ctx.activeResources.some((r) => r.id === "DMP_NIH_DMS"),
-    "NIH: DMP_NIH_DMS resource active",
+    ctx.activeResources.some((r) => r.file === "DMP_NIH_DMS.docx"),
+    "NIH: DMP_NIH_DMS.docx resource active",
   );
 })();
 
@@ -385,6 +398,30 @@ const testCtx = evaluateState(testState);
   assertIncludes(readme, "SNSF / FNS", "readme: contains funder label");
 })();
 
+// Test 11b: README markdown tables are well formed
+(function testReadmeTables() {
+  const readme = T.buildReadme(testState, testCtx);
+  const lines = readme.split("\n");
+  const header = lines.findIndex((l) => l.startsWith("| Type | Format | Volume"));
+  assert(header !== -1, "readme: data table header present");
+  const columns = (l) => l.split("|").length;
+  assertEqual(
+    columns(lines[header]),
+    columns(lines[header + 1]),
+    "readme: data table header and separator have the same column count",
+  );
+  assertIncludes(readme, "**Naming convention:**", "readme: naming convention rendered as text");
+  assertIncludes(readme, "**License:**", "readme: license rendered as text");
+})();
+
+// Test 11c: naming examples never contain unresolved placeholders
+(function testNamingPlaceholders() {
+  const examples = T.generateNamingExamples(testState);
+  Object.entries(examples).forEach(([key, value]) => {
+    assert(!value.includes("{"), `naming: ${key} example has no unresolved placeholder`);
+  });
+})();
+
 // Test 12: buildNamingConventions generates
 (function testBuildNamingConventions() {
   const naming = T.buildNamingConventions(testState, testCtx);
@@ -416,6 +453,16 @@ const testCtx = evaluateState(testState);
     "license: contains CC-BY-4.0 name",
   );
   assertIncludes(license, "MIT License", "license: contains MIT License");
+})();
+
+// Test 14b: license variants never crash or silently claim another license
+(function testLicenseVariants() {
+  const cc2 = T.buildLicense({ ...testState, dataLicense: "CC-BY-2.0" });
+  assertIncludes(cc2, "CC BY 2.0", "license: CC-BY-2.0 is rendered as CC BY 2.0");
+  const odbl = T.buildLicense({ ...testState, dataLicense: "ODbL-1.0" });
+  assertIncludes(odbl, "Open Database License", "license: ODbL is rendered");
+  const fallback = T.buildLicense({ projectName: "p", codeLicense: "MIT", codeDescription: [], dataDescription: [] });
+  assert(typeof fallback === "string", "license: missing dataLicense does not crash");
 })();
 
 // Test 15: buildNamingConventions with custom naming pattern
@@ -499,6 +546,11 @@ const testCtx = evaluateState(testState);
     "SNSF / FNS",
     "archiving checklist: contains funder label",
   );
+  assertIncludes(
+    archiving,
+    "max 12 months",
+    "archiving checklist: SNSF embargo is max 12 months",
+  );
 })();
 
 // Test 16d: buildDataDictionary with images data
@@ -509,6 +561,11 @@ const testCtx = evaluateState(testState);
     dict,
     "variable_name",
     "data dictionary: contains header row",
+  );
+  assertEqual(
+    dict.split("\n")[0],
+    "variable_name,data_type,unit,description,allowed_values,missing_value,notes",
+    "data dictionary: header has no spaces after commas",
   );
   // testCtx has images → should include image_id
   assertIncludes(

@@ -4,6 +4,7 @@ import { STATE } from "./state.js";
 import { RULES, evaluateState } from "./rules.js";
 import * as T from "./templates.js";
 import { makeFileEntry, makeDirEntry, downloadZip } from "./zipgen.js";
+import CONFIG from "./config.js";
 
 export { STATE };
 
@@ -142,56 +143,53 @@ export async function assembleAndDownload(onProgress) {
 
   onProgress?.(5, "Building structure…");
 
-  // ── Dossiers (utilise _customFolders si disponible, sinon logique existante) ─
-  const customFolders = STATE._customFolders;
-  if (customFolders && Object.keys(customFolders).length > 0) {
-    // Utilise la configuration personnalisée de l'utilisateur
-    Object.entries(customFolders).forEach(([path, active]) => {
-      if (active) {
-        dir(path);
-        file(`${path}/.gitkeep`, "");
-      }
-    });
-  } else {
-    // Logique existante par défaut
-    const baseDirs = [
-      "00_Admin/protocols", "00_Admin/ethics", "00_Admin/contracts",
-      "00_Admin/meetings", "00_Admin/dmp",
-      "03_Analysis/statistical", "03_Analysis/exploratory",
-      "04_Results/figures", "04_Results/tables", "04_Results/reports",
-      "05_Publications/manuscripts", "05_Publications/posters", "05_Publications/presentations",
-      "Documentation", "Resources", "Checklists"
-    ];
-    if (ctx.hasCode) {
-      baseDirs.push("06_Code/src", "06_Code/tests", "06_Code/docs");
-    }
-    baseDirs.forEach(d => dir(d));
+  // ── Dossiers : défauts fusionnés avec la personnalisation de l'arbre ────────
+  // Un dossier est créé si l'utilisateur ne l'a pas explicitement désactivé.
+  // Un simple toggle ne doit jamais faire disparaître le reste de la structure.
+  const overrides = STATE._customFolders || {};
+  const isEnabled = (path, byDefault = true) =>
+    overrides[path] !== undefined ? !!overrides[path] : byDefault;
 
-    // ── Dossiers conditionnels (règles) ──────────────────────────────────────
-    ctx.activeFolders.forEach(rule => {
-      rule.folders.forEach(f => {
-        dir(f);
-        file(`${f}/.gitkeep`, "");
-      });
-    });
-  }
+  const dirs = new Map(); // path -> ajouter un .gitkeep ?
+  const addDir = (path, gitkeep = false) => {
+    if (!isEnabled(path)) return;
+    dirs.set(path, dirs.get(path) || gitkeep);
+  };
+
+  const baseDirs = [
+    "00_Admin/protocols", "00_Admin/ethics", "00_Admin/contracts",
+    "00_Admin/meetings", "00_Admin/dmp",
+    "03_Analysis/statistical", "03_Analysis/exploratory",
+    "04_Results/figures", "04_Results/tables", "04_Results/reports",
+    "05_Publications/manuscripts", "05_Publications/posters", "05_Publications/presentations",
+    "Documentation", "Resources", "Checklists"
+  ];
+  baseDirs.forEach(d => addDir(d));
+  if (ctx.hasCode) ["06_Code/src", "06_Code/tests", "06_Code/docs"].forEach(d => addDir(d));
+
+  // Dossiers conditionnels (règles : données sensibles, multi-site, HPC, clinique…)
+  ctx.activeFolders.forEach(rule => rule.folders.forEach(f => addDir(f, true)));
+
+  // Dossiers de données (déjà dédupliqués par rules.js)
+  ctx.dataFolders.forEach(df => {
+    addDir(`01_Raw_Data/${df.raw}`, true);
+    addDir(`02_Processed_Data/${df.proc}`, true);
+  });
+  addDir("02_Processed_Data/merged");
+  if (ctx.hasCode && STATE.generateNotebook) addDir("03_Analysis/notebooks");
+
+  // Dossiers activés explicitement par l'utilisateur et absents des défauts
+  // (ex. 06_Code/* coché alors qu'il n'y a pas encore de code).
+  Object.entries(overrides).forEach(([path, active]) => {
+    if (active && !dirs.has(path)) dirs.set(path, true);
+  });
+
+  dirs.forEach((gitkeep, path) => {
+    dir(path);
+    if (gitkeep) file(`${path}/.gitkeep`, "");
+  });
 
   onProgress?.(15, "Creating data folders…");
-
-  // ── Dossiers de données (adaptatifs) — toujours créés ──────────────────────
-  ctx.dataFolders.forEach(df => {
-    dir(`01_Raw_Data/${df.raw}`);
-    file(`01_Raw_Data/${df.raw}/.gitkeep`, "");
-    dir(`02_Processed_Data/${df.proc}`);
-    file(`02_Processed_Data/${df.proc}/.gitkeep`, "");
-  });
-  dir("02_Processed_Data/merged");
-
-  // ── Dossier notebooks (si demandé) ────────────────────────────────────────
-  if (ctx.hasCode && STATE.generateNotebook) {
-    dir("03_Analysis/notebooks");
-  }
-
   onProgress?.(30, "Generating main files…");
 
   // ── Fichiers racine ─────────────────────────────────────────────────────────
@@ -237,7 +235,7 @@ export async function assembleAndDownload(onProgress) {
   // ── Export configuration ──────────────────────────────────────────────────────
   file("rdm_config.json", JSON.stringify({
     generated: new Date().toISOString(),
-    version: "1.0",
+    version: "2.0.0",
     state: {
       projectName: STATE.projectName,
       unit: STATE.unit,
@@ -261,7 +259,7 @@ export async function assembleAndDownload(onProgress) {
     }
   }, null, 2));
 
-  onProgress?.(80, "Fetching EPFL resources…");
+  onProgress?.(80, `Fetching ${CONFIG.institution.name} resources…`);
 
   // ── Resources PDF — fetch depuis assets/resources/ et inclusion dans le ZIP ──
   const resourceIndex = [];
@@ -287,7 +285,7 @@ export async function assembleAndDownload(onProgress) {
       resourceIndex.push(`- [${res.label}](${res.file}.txt) — fichier original non trouvé`);
       console.warn(`[RDM] PDF non trouvé : ${res.file} —`, result.reason?.message);
       file(`Resources/${res.file}.txt`,
-        `[PDF not available — ${res.label}]\n\nExpected file: assets/resources/${res.file}\nContact: researchdata@epfl.ch\n`
+        `[PDF not available — ${res.label}]\n\nExpected file: assets/resources/${res.file}\nContact: ${CONFIG.institution.email}\n`
       );
     }
   });
@@ -296,7 +294,7 @@ export async function assembleAndDownload(onProgress) {
   }
 
   file("Resources/README.md",
-    `# EPFL RDM Resources\n\nThis folder contains EPFL guides and checklists for research data management.\n\n${resourceIndex.join("\n")}\n\nContact: researchdata@epfl.ch | go.epfl.ch/rdm\n`
+    `# ${CONFIG.institution.name} RDM Resources\n\nThis folder contains ${CONFIG.institution.name} guides and checklists for research data management.\n\n${resourceIndex.join("\n")}\n\nContact: ${CONFIG.institution.email} | ${CONFIG.institution.website}\n`
   );
 
   onProgress?.(90, "Compressing ZIP…");
@@ -334,17 +332,14 @@ export function getDefaultFolders(state, ctx) {
     { path: "Checklists", label: "Checklists", active: true },
     { path: "Resources", label: "Resources", active: true },
   ];
-  // Dossiers conditionnels
-  if (ctx.activeFolders.some(f => f.id === "sensitive_data")) {
-    folders.push({ path: "Sensitive_Data/raw_restricted", label: "Sensitive Data (restricted)", active: true });
-    folders.push({ path: "Sensitive_Data/anonymized", label: "Anonymized Data", active: true });
-    folders.push({ path: "Sensitive_Data/consent_forms", label: "Consent Forms", active: true });
+  folders.push({ path: "02_Processed_Data/merged", label: "Merged data", active: true });
+  if (ctx.hasCode && state.generateNotebook) {
+    folders.push({ path: "03_Analysis/notebooks", label: "Notebooks", active: true });
   }
-  if (ctx.activeFolders.some(f => f.id === "multisite")) {
-    folders.push({ path: "Multi_Site/site_A", label: "Multi-Site A", active: true });
-    folders.push({ path: "Multi_Site/site_B", label: "Multi-Site B", active: true });
-    folders.push({ path: "Multi_Site/harmonization", label: "Harmonization", active: true });
-  }
+  // Dossiers conditionnels (règles) : mêmes dossiers que ceux générés dans le ZIP
+  ctx.activeFolders.forEach(rule => {
+    rule.folders.forEach(f => folders.push({ path: f, label: f, active: true }));
+  });
   return folders;
 }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>EPFL · RDM Project Generator</title>
+<title>RDM Project Generator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="style.css">
@@ -13,9 +13,9 @@
 <!-- ── TOP BAR ── -->
 <header class="topbar">
   <div class="topbar-left">
-    <span class="epfl-wordmark">EPFL</span>
+    <span class="epfl-wordmark" id="topbar-institution">EPFL</span>
     <div class="topbar-sep"></div>
-    <span class="topbar-name">Research Data Management · Project Generator</span>
+    <span class="topbar-name" id="topbar-name">Research Data Management · Project Generator</span>
   </div>
   <div class="topbar-right">
     <div class="lang-switcher" id="lang-switcher">
@@ -62,11 +62,11 @@
     </div>
 
     <div class="sidebar-info">
-      <div class="sidebar-info-title" data-i18n="sidebar.support.title">Support EPFL RDM</div>
+      <div class="sidebar-info-title" id="sidebar-support-title" data-i18n="sidebar.support.title">Support RDM</div>
       <p>
         <span data-i18n="sidebar.support.body">Questions sur la gestion des données ?</span><br>
-        <a href="mailto:researchdata@epfl.ch">researchdata@epfl.ch</a><br>
-        <a href="https://go.epfl.ch/rdm" target="_blank" rel="noopener noreferrer">go.epfl.ch/rdm</a>
+        <a href="mailto:researchdata@epfl.ch" id="sidebar-email">researchdata@epfl.ch</a><br>
+        <a href="https://go.epfl.ch/rdm" id="sidebar-website" target="_blank" rel="noopener noreferrer">go.epfl.ch/rdm</a>
       </p>
     </div>
   </aside>
@@ -79,8 +79,8 @@
     ══════════════════════════════════════════════════════════ -->
     <div class="step-panel active" id="step-0">
       <div style="text-align:center;padding:3rem 1rem;max-width:640px;margin:0 auto">
-        <div style="font-family:'Source Serif 4',Georgia,serif;font-size:38px;font-weight:600;color:var(--red);margin-bottom:.5rem">EPFL</div>
-        <div style="font-family:'Source Serif 4',Georgia,serif;font-size:22px;font-weight:400;color:var(--ink);margin-bottom:1.5rem">Research Data Management &mdash; Project Generator</div>
+        <div id="onboarding-title" style="font-family:'Source Serif 4',Georgia,serif;font-size:38px;font-weight:600;color:var(--red);margin-bottom:.5rem">EPFL</div>
+        <div id="onboarding-subtitle" style="font-family:'Source Serif 4',Georgia,serif;font-size:22px;font-weight:400;color:var(--ink);margin-bottom:1.5rem">Research Data Management &mdash; Project Generator</div>
         <div style="font-size:14px;color:var(--ink-3);line-height:1.8;margin-bottom:2rem;text-align:left">
           <p style="margin-bottom:1rem" data-i18n="onboarding.desc1">Ce generateur vous permet de creer en quelques minutes la structure complete d'un projet de recherche, conforme aux bonnes pratiques de gestion des donnees (RDM) preconisees par l'EPFL.</p>
           <p style="margin-bottom:1rem" data-i18n="onboarding.desc2">Repondez aux questions en 3 etapes : projet, donnees et code, licences. L'application genere automatiquement une archive ZIP contenant :</p>
@@ -102,9 +102,9 @@
           </button>
         </div>
         <input type="file" id="import-input" accept=".json" style="display:none" onchange="importConfig(event)"/>
-        <div style="font-size:12px;color:var(--ink-4);line-height:1.6">
-          <a href="mailto:researchdata@epfl.ch" style="color:var(--teal)">researchdata@epfl.ch</a><br>
-          <a href="https://go.epfl.ch/rdm" target="_blank" style="color:var(--teal)">go.epfl.ch/rdm</a>
+        <div id="onboarding-contact" style="font-size:12px;color:var(--ink-4);line-height:1.6">
+          <a href="mailto:researchdata@epfl.ch" id="onboarding-email" style="color:var(--teal)">researchdata@epfl.ch</a><br>
+          <a href="https://go.epfl.ch/rdm" id="onboarding-website" target="_blank" style="color:var(--teal)">go.epfl.ch/rdm</a>
         </div>
       </div>
     </div>
@@ -230,7 +230,7 @@
             <span class="funder-badge" data-i18n="s4.nih.badge">DMSP depuis 2023</span>
           </div>
           <div class="funder-card" data-v="Other">
-            <span class="funder-name" data-i18n="s4.other.name">Autre / Interne EPFL</span>
+            <span class="funder-name" data-i18n="s4.other.name">Autre / Interne</span>
             <span class="funder-hint" data-i18n="s4.other.hint">Financement interne, industrie, fondation</span>
             <span class="funder-badge" data-i18n="s4.other.badge">Template générique</span>
           </div>
@@ -281,13 +281,13 @@
           <option value="Enquêtes / Questionnaires"><option value="3D / Point cloud / Mesh">
           <option value="Spatial / GIS"><option value="Sorties de simulation"><option value="Données massives (&gt; 1 TB)">
         </datalist>
-        <button class="btn-small" style="margin-top:8px;background:var(--ink);color:#fff" onclick="_rdm.addDataRow()">+ Ajouter une donnée</button>
+        <button class="btn-small" style="margin-top:8px;background:var(--ink);color:#fff" onclick="_rdm.addDataRow()" data-i18n="data_table.add">+ Ajouter une donnée</button>
       </div>
 
       <!-- ── Tableau du code ── -->
       <div class="card">
         <div class="card-label" data-i18n="code_table.title">Code / Logiciel</div>
-        <p style="font-size:12px;color:var(--ink-4);margin-bottom:1rem">Listez les logiciels, scripts ou notebooks développés pour ce projet.</p>
+        <p style="font-size:12px;color:var(--ink-4);margin-bottom:1rem" data-i18n="code_table.desc">Listez les logiciels, scripts ou notebooks développés pour ce projet.</p>
         <div style="overflow-x:auto">
           <table class="data-table" id="code-table">
             <thead>
@@ -295,7 +295,7 @@
                 <th style="min-width:140px" data-i18n="code_table.id">Identifiant</th>
                 <th style="min-width:120px" data-i18n="code_table.lang">Langage</th>
                 <th style="min-width:140px" data-i18n="code_table.repo">Entrepôt</th>
-                <th style="min-width:80px">Origine</th>
+                <th style="min-width:80px" data-i18n="data_table.origin">Origine</th>
                 <th style="width:30px"></th>
               </tr>
             </thead>
@@ -444,7 +444,6 @@
           <option value="Apache-2.0">Apache 2.0</option>
           <option value="GPL-3.0">GPL v3 (copyleft)</option>
           <option value="BSD-3-Clause">BSD 3-Clause</option>
-          <option value="CC-BY-2.0">CC BY 2.0</option>
           <option value="none">Propriétaire / non défini</option>
         </select>
         <div class="license-compat-warning" id="compat-warn-code" style="display:none"></div>
@@ -554,13 +553,13 @@
       <div class="dl-area" style="margin-top:1.25rem">
         <div class="dl-title" data-i18n="s6.dl.title">Package RDM complet</div>
         <div class="dl-desc" id="dl-desc" data-i18n="s6.dl.desc">Votre package contient la structure complète, tous les templates adaptés à votre configuration et les ressources EPFL.</div>
-        <button class="btn-download" id="dl-btn" data-i18n="btn.download" onclick="triggerDownload()">
+        <button class="btn-download" id="dl-btn" onclick="triggerDownload()">
           <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg>
-          Télécharger le projet (.zip)
+          <span data-i18n="btn.download">Télécharger le projet (.zip)</span>
         </button>
         <div class="progress-dl" id="progress-dl">
-          <div class="progress-dl-track"><div class="progress-dl-fill" id="dl-fill"></div></div>
-          <div class="progress-dl-label" id="dl-label" data-i18n="s6.dl.prep">Préparation…</div>
+          <div class="progress-dl-track"><div class="progress-dl-fill" id="dl-fill" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div>
+          <div class="progress-dl-label" id="dl-label" aria-live="polite" data-i18n="s6.dl.prep">Préparation…</div>
         </div>
         <div class="dl-meta" id="dl-meta"></div>
       </div>
@@ -586,7 +585,7 @@ function prevStep()       { _rdm.prevStep      ? _rdm.prevStep()       : console
 function goToStep(n)      { _rdm.goToStep      ? _rdm.goToStep(n)      : console.warn('module not ready'); }
 function navClick(i)      { _rdm.navClick      ? _rdm.navClick(i)      : console.warn('module not ready'); }
 function showTab(n)       { _rdm.showTab       ? _rdm.showTab(n)       : console.warn('module not ready'); }
-function copyEl(id)       { _rdm.copyEl        ? _rdm.copyEl(id)       : console.warn('module not ready'); }
+function copyEl(id, el)   { _rdm.copyEl        ? _rdm.copyEl(id, el)   : console.warn('module not ready'); }
 function buildResult()    { _rdm.buildResult   ? _rdm.buildResult()    : console.warn('module not ready'); }
 function triggerDownload(){ _rdm.triggerDownload ? _rdm.triggerDownload() : console.warn('module not ready'); }
 function startNew()       { _rdm.startNew      ? _rdm.startNew()       : console.warn('module not ready'); }
@@ -597,7 +596,7 @@ function importConfig(e)   { _rdm.importConfig  ? _rdm.importConfig(e)   : conso
 // ── Import avec gestion d'erreur explicite ────────────────────────────────
 let STATE, getStep, goToStep, nextStep, prevStep,
     bindInput, bindRadio, bindCheckbox, bindSelect,
-    assembleAndDownload, getDefaultFolders, T, evaluateState,
+    assembleAndDownload, getDefaultFolders, T, evaluateState, CONFIG,
     t, getLang, setLang, applyLang,
     makeKeyboardAccessible,
     validate, clearAllErrors,
@@ -606,18 +605,21 @@ let STATE, getStep, goToStep, nextStep, prevStep,
     buildResult, triggerDownload, showTab, copyEl,
     importConfig, startNew, switchLang,
     syncDataTable, syncCodeTable, syncContributors, syncReusedTable, syncReusedMeta,
-    addDataRow, addCodeRow, addContributorRow,
+    addDataRow, addCodeRow, addContributorRow, addManualSource, removeReusedSource, scrollToSource,
     updateQuizDataReco, updateQuizCodeReco, applyQuizData, applyQuizCode;
 
 try {
-  const _v = Date.now();
-  const appMod   = await import(`./app.js?v=${_v}`);
-  const tplMod   = await import(`./templates.js?v=${_v}`);
-  const rulesMod = await import(`./rules.js?v=${_v}`);
-  const i18nMod  = await import(`./i18n.js?v=${_v}`);
-  const frmMod   = await import(`./form.js?v=${_v}`);
-  const uiMod    = await import(`./ui.js?v=${_v}`);
-  const valMod   = await import(`./validation.js?v=${_v}`);
+  // No cache-busting query here: a "?v=..." specifier is a *different* module
+  // URL, which would load a second instance of modules already imported
+  // statically elsewhere (duplicated STATE/currentStep/_lang).
+  const appMod   = await import("./app.js");
+  const tplMod   = await import("./templates.js");
+  const rulesMod = await import("./rules.js");
+  const i18nMod  = await import("./i18n.js");
+  const frmMod   = await import("./form.js");
+  const uiMod    = await import("./ui.js");
+  const valMod   = await import("./validation.js");
+  ({ default: CONFIG } = await import("./config.js"));
 
   STATE = appMod.STATE;
   getStep = appMod.getStep; goToStep = appMod.goToStep;
@@ -639,6 +641,9 @@ try {
   addDataRow = frmMod.addDataRow;
   addCodeRow = frmMod.addCodeRow;
   addContributorRow = frmMod.addContributorRow;
+  addManualSource = frmMod.addManualSource;
+  removeReusedSource = frmMod.removeReusedSource;
+  scrollToSource = frmMod.scrollToSource;
   importConfig = frmMod.importConfig;
   startNew = frmMod.startNew;
   switchLang = frmMod.switchLang;
@@ -710,6 +715,11 @@ _rdm.syncReusedTable = syncReusedTable;
 _rdm.addDataRow = addDataRow;
 _rdm.addCodeRow = addCodeRow;
 _rdm.addContributorRow = addContributorRow;
+_rdm.addManualSource = addManualSource;
+_rdm.removeReusedSource = removeReusedSource;
+_rdm.scrollToSource = scrollToSource;
+_rdm.updateQuizDataReco = updateQuizDataReco;
+_rdm.updateQuizCodeReco = updateQuizCodeReco;
 _rdm.clearAllErrors = clearAllErrors;
 
 // ── maxStep : étape la plus haute atteinte (pour la sidebar) ──────────────
@@ -767,6 +777,18 @@ document.getElementById("contributors-body").addEventListener("input", syncContr
 document.getElementById("contributors-body").addEventListener("change", syncContributors);
 document.getElementById("reused-table-body")?.addEventListener("input", syncReusedMeta);
 document.getElementById("reused-table-body")?.addEventListener("change", syncReusedMeta);
+// Reused-sources actions are delegated: rows are re-rendered constantly.
+document.getElementById("reused-table-body")?.addEventListener("click", (e) => {
+  const removeBtn = e.target.closest(".rs-remove");
+  if (removeBtn) { _rdm.removeReusedSource(removeBtn.dataset.id); return; }
+  const idLink = e.target.closest(".rs-id");
+  if (idLink) _rdm.scrollToSource(idLink.dataset.id);
+});
+document.getElementById("reused-table-body")?.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const idLink = e.target.closest(".rs-id");
+  if (idLink) { e.preventDefault(); _rdm.scrollToSource(idLink.dataset.id); }
+});
 
 // ── Funder radio events ───────────────────────────────────────────────────
 document.querySelectorAll("#funder-radios [data-v]").forEach(card => {
@@ -778,8 +800,30 @@ document.querySelectorAll("#naming-radios [data-v]").forEach(card => {
   card.addEventListener("click", () => setTimeout(updateNamingPreview, 50));
 });
 
+// ── Application de la marque depuis config.js ─────────────────────────────
+function applyBranding() {
+  const inst = CONFIG.institution;
+  document.getElementById("topbar-institution").textContent = inst.shortName;
+  document.title = `${inst.shortName} · RDM Project Generator`;
+  // Sidebar
+  const sideEmail = document.getElementById("sidebar-email");
+  if (sideEmail) { sideEmail.href = `mailto:${inst.email}`; sideEmail.textContent = inst.email; }
+  const sideWeb = document.getElementById("sidebar-website");
+  if (sideWeb) { sideWeb.href = inst.website; sideWeb.textContent = inst.websiteLabel; }
+  // Onboarding
+  const onbTitle = document.getElementById("onboarding-title");
+  if (onbTitle) onbTitle.textContent = inst.shortName;
+  const onbSub = document.getElementById("onboarding-subtitle");
+  if (onbSub) onbSub.textContent = `${inst.name} Research Data Management — Project Generator`;
+  const onbEmail = document.getElementById("onboarding-email");
+  if (onbEmail) { onbEmail.href = `mailto:${inst.email}`; onbEmail.textContent = inst.email; }
+  const onbWeb = document.getElementById("onboarding-website");
+  if (onbWeb) { onbWeb.href = inst.website; onbWeb.textContent = inst.websiteLabel; }
+}
+
 // ── Initialisation ─────────────────────────────────────────────────────────
 function init() {
+  applyBranding();
   if (document.getElementById("contributors-body").children.length === 0) addContributorRow();
   if (document.getElementById("data-table-body").children.length === 0) addDataRow();
   if (document.getElementById("code-table-body").children.length === 0) addCodeRow();
@@ -809,7 +853,7 @@ document.querySelectorAll(".help-icon").forEach(el => {
 });
 </script>
 <!-- Loading overlay -->
-<div class="overlay" id="loading-overlay">
+<div class="overlay" id="loading-overlay" role="status" aria-live="polite">
   <div class="overlay-box">
     <div class="overlay-spinner"></div>
     <div class="overlay-msg" id="overlay-msg" data-i18n="overlay.generating">Génération en cours…</div>

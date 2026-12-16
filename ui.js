@@ -92,11 +92,11 @@ export function updateLicenseWarnings() {
   const codeWarn = document.getElementById("compat-warn-code");
   if (dataWarn) {
     dataWarn.style.display = dataWarnings.length ? "block" : "none";
-    dataWarn.innerHTML = dataWarnings.length ? `Attention : ${dataWarnings.length} source(s) réutilisée(s) incompatible(s). Vérifiez le tableau des sources ci-dessous.` : "";
+    dataWarn.innerHTML = dataWarnings.length ? t("lic.compat.warn", dataWarnings.length) : "";
   }
   if (codeWarn) {
     codeWarn.style.display = codeWarnings.length ? "block" : "none";
-    codeWarn.innerHTML = codeWarnings.length ? `Attention : ${codeWarnings.length} source(s) réutilisée(s) incompatible(s). Vérifiez le tableau des sources ci-dessous.` : "";
+    codeWarn.innerHTML = codeWarnings.length ? t("lic.compat.warn", codeWarnings.length) : "";
   }
 
   const allItems = [...dataCompatItems, ...codeCompatItems];
@@ -140,11 +140,14 @@ export function updateFunderUI(funder) {
   const policyLabel   = getLang() === "fr" ? "Politique open data" : "Open data policy";
   const deadlineLabel = getLang() === "fr" ? "Délai DMP"          : "DMP deadline";
 
-  const labelT  = t(`funder.${funder}.label`) || f.label;
-  const reqsRaw = t(`funder.${funder}.requirements`) || "";
+  // t() returns the key itself when a translation is missing: use the rules
+  // metadata as fallback instead of displaying "funder.X.label".
+  const pick = (key, fallback) => { const v = t(key); return v === key ? fallback : v; };
+  const labelT  = pick(`funder.${funder}.label`, f.label);
+  const reqsRaw = pick(`funder.${funder}.requirements`, "");
   const reqs    = reqsRaw ? reqsRaw.split(";") : f.requirements;
-  const openData = t(`funder.${funder}.openDataPolicy`) || f.openDataPolicy;
-  const deadline = t(`funder.${funder}.dmpDeadline`) || f.dmpDeadline;
+  const openData = pick(`funder.${funder}.openDataPolicy`, f.openDataPolicy);
+  const deadline = pick(`funder.${funder}.dmpDeadline`, f.dmpDeadline);
 
   info.innerHTML = `<strong>${labelT}</strong>
     <ul>${reqs.map(r => `<li>${r}</li>`).join("")}</ul>
@@ -222,7 +225,7 @@ export function renderFolderTree() {
   });
 
   const rootKeys = Object.keys(tree);
-  const p = STATE.projectName || "mon_projet";
+  const p = escapeHtml(STATE.projectName || "mon_projet");
 
   const totalItems = folders.length;
   const checkedItems = folders.filter(f => {
@@ -302,7 +305,10 @@ export function renderFolderTree() {
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
 export function showTab(n) {
-  document.querySelectorAll(".tab").forEach((t,i) => t.classList.toggle("on", i===n));
+  document.querySelectorAll(".tab").forEach((t,i) => {
+    t.classList.toggle("on", i===n);
+    t.setAttribute("aria-selected", i===n ? "true" : "false");
+  });
   document.querySelectorAll(".tab-panel").forEach((p,i) => p.classList.toggle("on", i===n));
 }
 
@@ -357,11 +363,11 @@ export function buildResult() {
     [t("sum.funder"),    summary.funder],
   ];
   if (summary.dataCount > 0) {
-    cells.push([t("sum.datasets"),  summary.dataCount + " jeu(x)"]);
+    cells.push([t("sum.datasets"),  t("sum.datasets.count", summary.dataCount)]);
     cells.push([t("sum.datalic"),   summary.dataLicense]);
   }
   if (summary.codeCount > 0) {
-    cells.push([t("sum.codes"),     summary.codeCount + " log."]);
+    cells.push([t("sum.codes"),     t("sum.codes.count", summary.codeCount)]);
     cells.push([t("sum.codelic"),   summary.codeLicense]);
   }
   if (summary.hasSensitive) cells.push([t("sum.sensitive"), t("sum.yes_warn")]);
@@ -422,7 +428,7 @@ export function buildResult() {
 
   const fileCount = 12 + ctx.dataFolders.length * 2 + ctx.activeResources.length + (STATE.generateNotebook ? 1 : 0) + (STATE.generateGitignore ? 1 : 0);
   const filesLabel    = getLang() === "fr" ? "fichiers" : "files";
-  const resourceLabel = getLang() === "fr" ? "ressources EPFL" : "EPFL resources";
+  const resourceLabel = getLang() === "fr" ? "ressources" : "resources";
   document.getElementById("dl-meta").innerHTML = [
     `<div class="dl-meta-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h8M4 10h8M4 14h8M2 2h12v14H2z"/></svg>${fileCount}+ ${filesLabel}</div>`,
     `<div class="dl-meta-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="12" height="12" rx="2"/></svg>DMP Template — ${ctx.funderMeta.label}</div>`,
@@ -452,7 +458,11 @@ export async function triggerDownload() {
     });
     setTimeout(() => {
       btn.disabled = false;
-      btn.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg> ${t("btn.download.again")}`;
+      const btnLabel = btn.querySelector("span");
+      if (btnLabel) {
+        btnLabel.textContent = t("btn.download.again");
+        btnLabel.dataset.i18n = "btn.download.again";
+      }
       fill.style.width = "100%";
       fill.setAttribute("aria-valuenow", 100);
       label.textContent = t("s6.dl.done");
@@ -461,7 +471,11 @@ export async function triggerDownload() {
     console.error("[RDM] Download failed:", e);
     label.textContent = t("s6.dl.error") || "Download error";
     btn.disabled = false;
-    btn.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18"><path d="M13 8V2H7v6H2l8 8 8-8h-5zM0 18h20v2H0v-2z"/></svg> ${t("btn.download")}`;
+    const btnLabel = btn.querySelector("span");
+    if (btnLabel) {
+      btnLabel.textContent = t("btn.download");
+      btnLabel.dataset.i18n = "btn.download";
+    }
   } finally {
     hideOverlay();
   }

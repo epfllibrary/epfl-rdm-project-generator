@@ -28,15 +28,20 @@ Ouvrir ensuite [http://localhost:8000](http://localhost:8000) dans un navigateur
 |---|---|
 | `index.html` | Shell de l'application, interface utilisateur de l'assistant, bootstrap des modules ES |
 | `style.css` | Design system EPFL — couleurs, grille, typographie, responsive |
-| `app.js` | Logique principale — état global, navigation, liaison formulaire-état, assemblage ZIP, arbre de preview |
-| `templates.js` | Générateurs de contenu pour tous les fichiers livrés dans le ZIP (README, DMP, licences, conventions, scripts, notebooks) |
-| `rules.js` | Moteur de règles conditionnelles — dossiers, ressources, métadonnées financeur, sous-dossiers données |
+| `app.js` | Navigation, assemblage de l'archive ZIP, résolution des dossiers |
+| `state.js` | État global partagé (`STATE`) et réinitialisation |
+| `form.js` | Liaison formulaire-état, tableaux dynamiques, import/export |
+| `ui.js` | Rendu de l'interface : arbre, licences, onglets, résultat, téléchargement |
+| `validation.js` | Validation par étape et compatibilité des licences |
+| `templates.js` | Générateurs de contenu pour tous les fichiers livrés dans le ZIP (README, DMP, licences, conventions, notebooks) |
+| `checklists.js` | Contenu des checklists RDM (personnalisable par fork) |
+| `config.js` | Configuration institutionnelle : marque, contacts, ressources à inclure |
+| `rules.js` | Moteur de règles conditionnelles — dossiers, métadonnées financeur, sous-dossiers données |
 | `zipgen.js` | Générateur ZIP pur JavaScript (méthode STORE, zéro dépendance) |
-| `i18n.js` | Module de traduction français / anglais pour l'interface et les fichiers générés |
+| `i18n.js` | Traductions FR/EN de l'interface (les fichiers générés sont en anglais) |
 | `tests/tests.js` | Tests unitaires exécutables avec Node.js |
 | `assets/resources/` | Fichiers ressources EPFL inclus dans le ZIP (PDF, ODT, DOCX) |
 | `.nojekyll` | Requis pour le déploiement GitHub Pages (empêche Jekyll de traiter les dossiers commençant par `_`) |
-| `AGENTS.md` | Notes d'architecture à l'usage des agents opencode |
 
 ---
 
@@ -51,7 +56,7 @@ Ouvrir ensuite [http://localhost:8000](http://localhost:8000) dans un navigateur
 - **DMP_STARTER.md pré-rempli** : plan de gestion de données amorcé à partir des informations saisies
 - **Structure de dossiers personnalisable** : activez ou désactivez chaque dossier (Admin, Raw Data, Analyses, Results, Code, etc.) avant de télécharger le ZIP
 - **Ressources EPFL intégrées** : guides, modèles et documents officiels inclus dans l'archive
-- **Bilinguisme FR/EN** : interface et fichiers générés disponibles en français ou en anglais
+- **Bilinguisme FR/EN de l'interface** : les fichiers générés restent en anglais (langue standard des métadonnées de recherche)
 - **Génération 100 % côté client** : aucune donnée transmise à un serveur, aucune dépendance externe
 
 ---
@@ -70,12 +75,12 @@ Ouvrir ensuite [http://localhost:8000](http://localhost:8000) dans un navigateur
 
 | Élément | Emplacement |
 |---|---|
-| Marque, couleurs, métadonnées visuelles | `style.css` — variables CSS personnalisées |
+| Nom, contacts, site web, ressources à inclure | `config.js` |
+| Marque et couleurs | `style.css` — variables CSS personnalisées |
 | Liste des financeurs et leurs exigences | `rules.js` — section `RULES.funders` |
-| Ressources EPFL à inclure dans le ZIP | `rules.js` — section `RULES.resources` |
 | Structure des dossiers du projet | `rules.js` — section `RULES.folders` |
 | Sous-dossiers de données (raw, processed, etc.) | `rules.js` — section `RULES.dataSubfolders` |
-| Contenu des fichiers générés | `templates.js` — chaque fonction `build*` |
+| Contenu des fichiers générés | `templates.js` et `checklists.js` — fonctions `build*` |
 | Traductions de l'interface | `i18n.js` — dictionnaire `UI` |
 | Fichiers ressources sur disque | `assets/resources/` |
 
@@ -93,7 +98,7 @@ MonFunder: {
 }
 ```
 
-Ajouter ensuite une entrée correspondante dans `RULES.resources` (si un modèle DMP spécifique à ce financeur existe) et placer le fichier dans `assets/resources/`.
+Ajouter ensuite, si un modèle DMP spécifique existe, le fichier dans `assets/resources/` et son entrée dans `config.js` (`resources`).
 
 ---
 

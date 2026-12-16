@@ -57,8 +57,8 @@ export const STEP_RULES = [
     if (!STATE.projectName.trim()) errors.push({ id: "proj-name",    msg: t("val.name") });
     if (!STATE.unit.trim())        errors.push({ id: "proj-unit",    msg: t("val.unit") });
     if (!STATE.funder)             errors.push({ id: "funder-radios", msg: t("val.funder") });
-    if (!STATE.projectDescription.trim()) errors.push({ id: "proj-desc", msg: "Description requise" });
-    if (!STATE.keywords.trim())          errors.push({ id: "proj-keywords", msg: "Mots-clés requis" });
+    if (!STATE.projectDescription.trim()) errors.push({ id: "proj-desc", msg: t("val.desc") });
+    if (!STATE.keywords.trim())          errors.push({ id: "proj-keywords", msg: t("val.keywords") });
     return errors;
   },
   // Étape 2 — Données & code
@@ -70,12 +70,12 @@ export const STEP_RULES = [
       errors.push({ id: "data-table", msg: t("val.datatypes") });
     }
     dataRows.forEach((r, i) => {
-      if (r.type && !r.identifier) errors.push({ id: "data-table", msg: `Ligne ${i+1} : identifiant requis` });
-      if (r.type && !r.format)  errors.push({ id: "data-table", msg: `Ligne ${i+1} : format requis` });
-      if (r.type && !r.volume)  errors.push({ id: "data-table", msg: `Ligne ${i+1} : volume requis` });
+      if (r.type && !r.identifier) errors.push({ id: "data-table", msg: t("val.row.id", i+1) });
+      if (r.type && !r.format)  errors.push({ id: "data-table", msg: t("val.row.format", i+1) });
+      if (r.type && !r.volume)  errors.push({ id: "data-table", msg: t("val.row.volume", i+1) });
     });
     codeRows.forEach((r, i) => {
-      if (r.identifier && !r.language) errors.push({ id: "code-table", msg: `Ligne ${i+1} : langage requis` });
+      if (r.identifier && !r.language) errors.push({ id: "code-table", msg: t("val.row.lang", i+1) });
     });
     return errors;
   },
@@ -86,10 +86,10 @@ export const STEP_RULES = [
     const codeLic = STATE.codeLicense || "MIT";
     const { dataWarnings, codeWarnings } = checkLicenseCompatibility(STATE.reusedSources, dataLic, codeLic);
     if (dataWarnings.length > 0) {
-      errors.push({ id: "compat-warn-data", msg: `Attention : ${dataWarnings.length} source(s) réutilisée(s) avec licence incompatible avec ${dataLic}. Vérifiez la compatibilité.` });
+      errors.push({ id: "compat-warn-data", msg: t("lic.compat.warn", dataWarnings.length) });
     }
     if (codeWarnings.length > 0) {
-      errors.push({ id: "compat-warn-code", msg: `Attention : ${codeWarnings.length} source(s) réutilisée(s) avec licence incompatible avec ${codeLic}. Vérifiez la compatibilité.` });
+      errors.push({ id: "compat-warn-code", msg: t("lic.compat.warn", codeWarnings.length) });
     }
     return errors;
   },
@@ -113,27 +113,39 @@ export function validate() {
 export function showError({ id, msg }) {
   const el = document.getElementById(id);
   if (!el) return;
+  if (el.dataset.prevDisplay === undefined) el.dataset.prevDisplay = el.style.display;
   el.style.display = "block";
   el.classList.add("has-error");
-  let err = el.parentElement.querySelector(".field-error");
-  if (!err) {
+  // Anchor the message to this element (not to the first error of the card).
+  let err = el.nextElementSibling;
+  if (!err || !err.classList.contains("field-error")) {
     err = document.createElement("div");
     err.className = "field-error";
     el.insertAdjacentElement("afterend", err);
   }
-  err.textContent = msg;
+  err.textContent = err.textContent ? `${err.textContent} · ${msg}` : msg;
 }
 
 export function clearError(id) {
   const el = document.getElementById(id);
   if (!el) return;
   el.classList.remove("has-error");
-  const err = el.parentElement?.querySelector(".field-error");
-  if (err) err.remove();
+  if (el.dataset.prevDisplay !== undefined) {
+    el.style.display = el.dataset.prevDisplay;
+    delete el.dataset.prevDisplay;
+  }
+  const err = el.nextElementSibling;
+  if (err && err.classList.contains("field-error")) err.remove();
 }
 
 export function clearAllErrors() {
-  document.querySelectorAll(".has-error").forEach(el => el.classList.remove("has-error"));
+  document.querySelectorAll(".has-error").forEach(el => {
+    el.classList.remove("has-error");
+    if (el.dataset.prevDisplay !== undefined) {
+      el.style.display = el.dataset.prevDisplay;
+      delete el.dataset.prevDisplay;
+    }
+  });
   document.querySelectorAll(".field-error").forEach(el => el.remove());
   document.querySelectorAll(".license-compat-warning").forEach(el => el.style.display = "none");
 }

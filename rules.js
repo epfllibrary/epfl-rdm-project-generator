@@ -1,6 +1,8 @@
 // rules.js — Moteur de règles conditionnelles
 // Toute la logique de personnalisation est ici, configurable sans toucher au reste
 
+import CONFIG from "./config.js";
+
 export const RULES = {
 
   // ── Règles sur la structure des dossiers ──────────────────────────────────
@@ -51,64 +53,6 @@ export const RULES = {
     simulation: { raw: "simulation_inputs",   proc: "simulation_outputs",  label: "Simulation" },
     large:      { raw: "large_datasets",      proc: "large_processed",     label: "Données massives" },
   },
-
-  // ── Règles sur les resources PDF à inclure ───────────────────────────────
-  resources: [
-    {
-      id: "fast_guides",
-      condition: s => s.projectName !== "",
-      file: "Fast_Guides_EPFL.pdf",
-      label: "RDM Fast Guides EPFL"
-    },
-    {
-      id: "DMP_SNSF",
-      condition: s => s.funder === "SNSF",
-      file: "DMP_SNSF.odt",
-      label: "Empty SNSF DMP Template"
-    },
-    {
-      id: "DMP_EPFL",
-      condition: s => s.funder === "Other",
-      file: "DMP_EPFL.odt",
-      label: "EPFL DMP Template"
-    },
-    {
-      id: "DMP_ERC",
-      condition: s => s.funder === "ERC",
-      file: "DMP_ERC.docx",
-      label: "ERC DMP Template"
-    },
-    {
-      id: "DMP_H2020",
-      condition: s => s.funder === "HorizonEU",
-      file: "DMP_H2020.pdf",
-      label: "H2020 DMP Template"
-    },
-    {
-      id: "DMP_NIH_DMS",
-      condition: s => s.funder === "NIH",
-      file: "DMP_NIH_DMS.docx",
-      label: "NIH DMP Template"
-    },
-    {
-      id: "DMP_SNSF_EPFL_Help",
-      condition: s => s.funder === "SNSF",
-      file: "DMP_SNSF_EPFL_Help.pdf",
-      label: "EPFL tailored SNSF DMP Template"
-    },
-    {
-      id: "RDM_Strategy_EPFL",
-      condition: s => s.multiTeam,
-      file: "RDM_Strategy_EPFL.docx",
-      label: "RDM Strategy EPFL Template"
-    },
-    {
-      id: "DPA_Template",
-      condition: s => s.projectName !== "",
-      file: "DPA_Template.docx",
-      label: "DPA Template"
-    }
-  ],
 
   // ── Règles sur le contenu DMP ─────────────────────────────────────────────
   dmpSections: {
@@ -191,7 +135,7 @@ export const RULES = {
 // ── Évaluateur de règles ──────────────────────────────────────────────────────
 export function evaluateState(state) {
   const activeFolders = RULES.folders.filter(r => r.condition(state));
-  const activeResources = RULES.resources.filter(r => r.condition(state));
+  const activeResources = CONFIG.resources.filter(r => state.projectName !== "");
   const funderMeta    = RULES.funders[state.funder] || RULES.funders.Other;
   // Derive dataFolders from the dataDescription table
   let typeKeys = [];
@@ -207,7 +151,8 @@ export function evaluateState(state) {
     };
     typeKeys = state.dataDescription.map(d => labelToKey[d.type]).filter(Boolean);
   }
-  const dataFolders   = (typeKeys.length ? typeKeys : ["tabular"])
+  // Deduplicate: two table rows of the same type must not create duplicate folders.
+  const dataFolders   = [...new Set(typeKeys.length ? typeKeys : ["tabular"])]
                           .filter(t => RULES.dataSubfolders[t])
                           .map(t => ({ key: t, ...RULES.dataSubfolders[t] }));
 

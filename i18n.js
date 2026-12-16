@@ -53,10 +53,9 @@ const UI = {
   "s2.desc":    { fr: "Choisissez les licences pour vos données et votre code.", en: "Choose licenses for your data and code." },
   "s1.id":      { fr: "Identification du projet", en: "Project identification" },
   "s1.name":    { fr: "Nom du projet",            en: "Project name" },
-  "s1.name.hint":{ fr: "Max 32 caractères, underscores, pas d'espaces. Ex :", en: "Max 32 characters, underscores, no spaces. E.g.:" },
   "s1.name.ph": { fr: "nom_projet",               en: "project_name" },
-  "s1.unit":    { fr: "Laboratoire / Unité EPFL",  en: "Laboratory / EPFL Unit" },
-  "s1.unit.ph": { fr: "Ex : LSMS, LCAV, CHILI…",  en: "E.g. LSMS, LCAV, CHILI…" },
+  "s1.unit":    { fr: "Laboratoire / Unité",  en: "Laboratory / Unit" },
+  "s1.unit.ph": { fr: "Ex : laboratoire, département…",  en: "E.g. lab, department…" },
   "s1.grant":     { fr: "Numéro de subvention (optionnel)", en: "Grant number (optional)" },
   "s1.grant.ph":  { fr: "Ex : 200021_212344",            en: "E.g. 200021_212344" },
 
@@ -94,7 +93,7 @@ const UI = {
   "s4.heu.hint": { fr: "Programme-cadre EU",    en: "EU Framework Programme" },
   "s4.erc.hint": { fr: "European Research Council", en: "European Research Council" },
   "s4.nih.hint": { fr: "National Institutes of Health", en: "National Institutes of Health" },
-  "s4.other.name": { fr: "Autre / Interne EPFL",  en: "Other / EPFL Internal" },
+  "s4.other.name": { fr: "Autre / Interne",  en: "Other / Internal" },
   "s4.other.hint": { fr: "Financement interne, industrie, fondation", en: "Internal funding, industry, foundation" },
   "s4.other.badge":{ fr: "Template générique",    en: "Generic template" },
   "s4.lic.data": { fr: "Licence pour les données", en: "Data license" },
@@ -110,7 +109,7 @@ const UI = {
   "s6.tab.readme":{ fr: "README",            en: "README" },
   "s6.tab.res":   { fr: "Ressources incluses", en: "Included resources" },
   "s6.dl.title":  { fr: "Package RDM complet", en: "Complete RDM package" },
-  "s6.dl.desc":   { fr: "Votre package contient la structure complète et toutes les ressources EPFL.", en: "Your package contains the complete structure and all EPFL resources." },
+  "s6.dl.desc":   { fr: "Votre package contient la structure complète et toutes les ressources.", en: "Your package contains the complete structure and all resources." },
   "s6.dl.prep":   { fr: "Préparation…",       en: "Preparing…" },
   "s6.dl.done":   { fr: "Téléchargement terminé.", en: "Download complete." },
   "s6.dl.error":  { fr: "Erreur lors du téléchargement. Veuillez réessayer.", en: "Download error. Please try again." },
@@ -124,12 +123,14 @@ const UI = {
   "sum.codelic":  { fr: "Licence code",     en: "Code license" },
   "sum.datasets": { fr: "Jeux de données",  en: "Datasets" },
   "sum.codes":    { fr: "Logiciels",        en: "Software" },
+  "sum.datasets.count": { fr: (n) => `${n} jeu(x)`,    en: (n) => `${n} dataset(s)` },
+  "sum.codes.count":    { fr: (n) => `${n} logiciel(s)`, en: (n) => `${n} software` },
   "sum.yes_warn": { fr: "Oui",              en: "Yes" },
   "sum.no":       { fr: "Non",              en: "No" },
 
   // Resources
   "res.dmp":      { fr: "Template DMP",                    en: "DMP Template" },
-  "res.guides":   { fr: "Guides & ressources EPFL",        en: "EPFL guides & resources" },
+  "res.guides":   { fr: "Guides & ressources",        en: "Guides & resources" },
   "res.strategy": { fr: "Templates stratégie",             en: "Strategy templates" },
   "res.checks":   { fr: "Checklists & documentation",      en: "Checklists & documentation" },
 
@@ -138,23 +139,33 @@ const UI = {
   "val.unit":     { fr: "Le laboratoire / unité est obligatoire",   en: "Laboratory / unit is required" },
   "val.funder":   { fr: "Sélectionnez une source de financement",   en: "Please select a funding source" },
   "val.datatypes":{ fr: "Ajoutez au moins un jeu de données ou un logiciel", en: "Add at least one dataset or software" },
+  "val.desc":     { fr: "Description requise",             en: "Description is required" },
+  "val.keywords": { fr: "Mots-clés requis",                 en: "Keywords are required" },
+  "val.row.id":     { fr: (n) => `Ligne ${n} : identifiant requis`, en: (n) => `Row ${n}: identifier is required` },
+  "val.row.format": { fr: (n) => `Ligne ${n} : format requis`,      en: (n) => `Row ${n}: format is required` },
+  "val.row.volume": { fr: (n) => `Ligne ${n} : volume requis`,      en: (n) => `Row ${n}: volume is required` },
+  "val.row.lang":   { fr: (n) => `Ligne ${n} : langage requis`,     en: (n) => `Row ${n}: language is required` },
+  "import.error": { fr: "Erreur : fichier de configuration invalide.", en: "Error: invalid configuration file." },
+  "lic.compat.warn": {
+    fr: (n) => `Attention : ${n} source(s) réutilisée(s) incompatible(s). Vérifiez le tableau des sources ci-dessous.`,
+    en: (n) => `Warning: ${n} reused source(s) incompatible. Check the sources table below.`,
+  },
 
   // Field hints (HTML content)
   "s1.name.hint.full": {
-    fr: 'Max 32 caractères, underscores, pas d\'espaces. Ex : <code style="font-family:monospace;font-size:12px;background:var(--bg);padding:1px 5px;border-radius:3px">morphology_neurons</code>. <a href="https://go.epfl.ch/rdm-naming" target="_blank" rel="noopener noreferrer">Voir le guide →</a>',
-    en: 'Max 32 characters, underscores, no spaces. E.g.: <code style="font-family:monospace;font-size:12px;background:var(--bg);padding:1px 5px;border-radius:3px">morphology_neurons</code>. <a href="https://go.epfl.ch/rdm-naming" target="_blank" rel="noopener noreferrer">See the guide →</a>',
+    fr: 'Max 32 caractères, underscores, pas d\'espaces. Ex : <code style="font-family:monospace;font-size:12px;background:var(--bg);padding:1px 5px;border-radius:3px">morphology_neurons</code>.',
+    en: 'Max 32 characters, underscores, no spaces. E.g.: <code style="font-family:monospace;font-size:12px;background:var(--bg);padding:1px 5px;border-radius:3px">morphology_neurons</code>.',
   },
   // Funder badges
   "s4.snsf.badge": { fr: "Open Research Data",      en: "Open Research Data" },
   "s4.heu.badge":  { fr: "FAIR + Open by default",  en: "FAIR + Open by default" },
   "s4.erc.badge":  { fr: "Open access obligatoire", en: "Open access required" },
   "s4.nih.badge":  { fr: "DMSP depuis 2023",        en: "DMSP since 2023" },
-  "s4.other.badge":{ fr: "Template générique",      en: "Generic template" },
 
   // Sensitive data warning (HTML)
   // Sidebar (keys that were sidebar.support.title → sidebar.help.title in current i18n)
   // The HTML uses sidebar.support.title but i18n has sidebar.help.title — align:
-  "sidebar.support.title": { fr: "Support EPFL RDM",                      en: "EPFL RDM Support" },
+  "sidebar.support.title": { fr: "Support RDM",                      en: "RDM Support" },
   "sidebar.support.body":  { fr: "Questions sur la gestion des données ?", en: "Questions about research data?" },
 
   // Overlay
@@ -216,6 +227,16 @@ const UI = {
   "data_table.sensitive": { fr: "Sensible", en: "Sensitive" },
   "data_table.personal":  { fr: "Personnel", en: "Personal" },
   "data_table.origin":    { fr: "Origine", en: "Origin" },
+  "form.type.ph":         { fr: "Choisissez ou tapez…", en: "Choose or type…" },
+  "form.volume.ph":       { fr: "~500 Go", en: "~500 GB" },
+  "form.origin.generated":{ fr: "Généré", en: "Generated" },
+  "form.origin.reused":   { fr: "Réutilisé", en: "Reused" },
+  "form.delete":          { fr: "Supprimer", en: "Delete" },
+  "form.view_source":     { fr: "Voir la source", en: "View source" },
+  "form.restricted":      { fr: "Accès restreint", en: "Restricted access" },
+  "form.citation.ph":     { fr: "Auteur(s) (année). Titre.", en: "Author(s) (year). Title." },
+  "data_table.add":       { fr: "+ Ajouter une donnée", en: "+ Add dataset" },
+  "code_table.desc":      { fr: "Listez les logiciels, scripts ou notebooks développés pour ce projet.", en: "List the software, scripts or notebooks developed for this project." },
 
   // Code table headers
   "code_table.title": { fr: "Code / Logiciel", en: "Code / Software" },
@@ -266,13 +287,13 @@ const UI = {
   "onboarding.title":   { fr: "Bienvenue", en: "Welcome" },
   "onboarding.new":     { fr: "Nouveau projet", en: "New project" },
   "onboarding.import":  { fr: "Importer un projet", en: "Import project" },
-  "onboarding.desc1":   { fr: "Ce générateur vous permet de créer en quelques minutes la structure complète d'un projet de recherche, conforme aux bonnes pratiques de gestion des données (RDM) préconisées par l'EPFL.", en: "This generator lets you create in minutes the complete structure of a research project, following the research data management (RDM) best practices recommended by EPFL." },
+  "onboarding.desc1":   { fr: "Ce générateur vous permet de créer en quelques minutes la structure complète d'un projet de recherche, conforme aux bonnes pratiques de gestion des données (RDM).", en: "This generator lets you create in minutes the complete structure of a research project, following research data management (RDM) best practices." },
   "onboarding.desc2":   { fr: "Répondez aux questions en 3 étapes : projet, données et code, licences. L'application génère automatiquement une archive ZIP contenant :", en: "Answer the questions in 3 steps: project, data & code, licenses. The application automatically generates a ZIP archive containing:" },
   "onboarding.benefit1":{ fr: "Une arborescence de dossiers organisée (données brutes, traitées, analyses, code, publications, documentation)", en: "An organized folder tree (raw data, processed data, analyses, code, publications, documentation)" },
   "onboarding.benefit2":{ fr: "Un fichier README complet avec la description du projet, les méthodes, les conventions de nommage et les licences", en: "A complete README file with project description, methods, naming conventions and licenses" },
   "onboarding.benefit3":{ fr: "Un fichier de licence adapté (Creative Commons, MIT, GPL, etc.)", en: "A tailored license file (Creative Commons, MIT, GPL, etc.)" },
   "onboarding.benefit4":{ fr: "Certaines questions de votre DMP déjà répondues à partir des informations que vous avez renseignées", en: "Some DMP questions already answered based on the information you provided" },
-  "onboarding.benefit5":{ fr: "Des checklists et des ressources EPFL pour vous accompagner tout au long du projet", en: "Checklists and EPFL resources to support you throughout the project" },
+  "onboarding.benefit5":{ fr: "Des checklists et des ressources pour vous accompagner tout au long du projet", en: "Checklists and resources to support you throughout the project" },
   "onboarding.desc3":   { fr: "Aucune inscription nécessaire. Aucune donnée transmise à un serveur. Tout est généré localement dans votre navigateur.", en: "No registration needed. No data sent to a server. Everything is generated locally in your browser." },
 
   // Options checkboxes (replacing project type / team size)

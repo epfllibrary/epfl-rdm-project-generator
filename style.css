@@ -1,13 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   EPFL RDM Generator — Design System
-   Palette : EPFL Red (#E1001A) + Swiss precision + deep ink
+   RDM Project Generator — Design System
+   Palette personnalisable dans config.js (APP_CONFIG.colors)
    Typographie : Source Serif 4 (display) + DM Sans (body) + DM Mono (code)
 ═══════════════════════════════════════════════════════════════════════ */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* EPFL Brand */
+  /* Primary brand — customize colors in config.js */
   --red:        #E1001A;
   --red-dk:     #A80013;
   --red-bg:     #FEF0F0;
@@ -16,8 +16,8 @@
   --ink:        #141412;
   --ink-2:      #3D3C39;
   --ink-3:      #6B6A66;
-  --ink-4:      #9C9A92;
-  --ink-5:      #C8C6BE;
+  --ink-4:      #6F6D67; /* AA-compliant on --bg and white */
+  --ink-5:      #C8C6BE; /* decorative only */
   /* Surfaces */
   --bg:         #F5F3EF;
   --bg-card:    #FFFFFF;
@@ -27,7 +27,7 @@
   --teal-bg:    #E0F0EB;
   --teal-bg2:   #B8E2D6;
   /* Amber */
-  --amber:      #B06000;
+  --amber:      #8A4A00;
   --amber-bg:   #FDF4E1;
   /* Border */
   --line:       #E8E6E0;
@@ -48,6 +48,11 @@ body {
   color: var(--ink);
   line-height: 1.6;
   min-height: 100vh;
+}
+/* Visible keyboard focus for interactive elements that are not inputs */
+button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
 }
 
 /* ── TOP BAR ──────────────────────────────────────────────────────────── */
@@ -416,11 +421,14 @@ textarea { resize: vertical; min-height: 80px; }
 @media (max-width: 740px) {
   .layout { grid-template-columns: 1fr; }
   .sidebar { display: none; }
+  .topbar { padding: 0 1rem; }
+  .topbar-name, .topbar-sep { display: none; }
+  #top-step { font-size: 11px; }
   .radio-grid.cols-2, .radio-grid.cols-3 { grid-template-columns: 1fr; }
   .funder-grid { grid-template-columns: 1fr; }
   .summary-grid { grid-template-columns: 1fr 1fr; }
   .main { padding: 1.5rem 1rem 3rem; }
-  .field-row { grid-template-columns: 1fr; }
+  .field-row, .field-row.cols-3 { grid-template-columns: 1fr; }
 }
 
 /* ── LOADING OVERLAY ──────────────────────────────────────────────────── */
@@ -528,5 +536,15 @@ input.has-error, select.has-error {
 .license-quiz[open] { background: var(--bg-lifted); }
 .license-quiz summary { font-size: 13px; font-weight: 500; color: var(--teal); cursor: pointer; }
 .license-quiz summary:hover { color: var(--ink); }
+
+/* ── Reduced motion ─────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
 
 
