@@ -65,10 +65,13 @@ function updateNav() {
 }
 
 
-// ── Assemblage du ZIP ─────────────────────────────────────────────────────────
-export async function assembleAndDownload(onProgress) {
+// ── Assemblage des fichiers du projet ──────────────────────────────────────────
+// Retourne la liste des entrées [{ name, content, isDir }]. Les ressources
+// binaires ne sont téléchargées que si includeResources est vrai (ZIP réel) ;
+// sinon on ajoute des entrées d'aperçu vides marquées "resource".
+export async function buildProjectEntries(onProgress, { includeResources = true } = {}) {
   const ctx = evaluateState(STATE);
-  const p = (STATE.projectName || "mon_projet").replace(/[^a-zA-Z0-9_]/g, "_");
+  const p = (STATE.projectName || "my_project").replace(/[^a-zA-Z0-9_]/g, "_");
   const entries = [];
 
   const dir = path => entries.push(makeDirEntry(`${p}/${path}`));
@@ -133,6 +136,7 @@ export async function assembleAndDownload(onProgress) {
   const licensePlain = T.buildLicensePlain(STATE);
   if (licensePlain) file("LICENSE", licensePlain);
   file("config_rdm.json", T.buildConfig(STATE, ctx));
+  file("CITATION.cff", T.buildCitation(STATE, ctx));
 
   // ── Templates ───────────────────────────────────────────────────────────────
   file("Documentation/data_dictionary_template.csv", T.buildDataDictionary(STATE, ctx));
@@ -160,7 +164,11 @@ export async function assembleAndDownload(onProgress) {
   }
 
   // Documentation avancée — uniquement si code présent
-  if (ctx.hasCode) file("CHANGELOG.md", T.buildChangelog(STATE));
+  if (ctx.hasCode) {
+    file("CHANGELOG.md", T.buildChangelog(STATE));
+    file("codemeta.json", T.buildCodemeta(STATE, ctx));
+    file("06_Code/requirements.txt", T.buildRequirements(STATE, ctx));
+  }
 
   // ── DMP Starter ──────────────────────────────────────────────────────────────
   file("00_Admin/dmp/DMP_STARTER.md", T.buildDmpStarter(STATE, ctx));
@@ -168,49 +176,62 @@ export async function assembleAndDownload(onProgress) {
   // ── Export configuration ──────────────────────────────────────────────────────
   file("rdm_config.json", JSON.stringify(serializeState(), null, 2));
 
-  onProgress?.(80, `Fetching ${CONFIG.institution.name} resources…`);
+  onProgress?.(80, includeResources ? `Fetching ${CONFIG.institution.name} resources…` : "Collecting resources…");
 
-  // ── Resources PDF — fetch depuis assets/resources/ et inclusion dans le ZIP ──
+  // ── Ressources institutionnelles ─────────────────────────────────────────────
   const resourceIndex = [];
-  const pdfResults = await Promise.allSettled(
-    ctx.activeResources.map(async res => {
-      const base = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
-      const url = `${base}assets/resources/${res.file}`;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const buffer = await response.arrayBuffer();
-      return { res, buffer };
-    })
-  );
 
-  let failedCount = 0;
-  pdfResults.forEach((result, i) => {
-    const res = ctx.activeResources[i];
-    if (result.status === "fulfilled") {
-      resourceIndex.push(`- [${res.label}](${res.file})`);
-      entries.push(makeFileEntry(`${p}/Resources/${res.file}`, new Uint8Array(result.value.buffer)));
-    } else {
-      failedCount++;
-      resourceIndex.push(`- [${res.label}](${res.file}.txt) — fichier original non trouvé`);
-      console.warn(`[RDM] PDF non trouvé : ${res.file} —`, result.reason?.message);
-      file(`Resources/${res.file}.txt`,
-        `[PDF not available — ${res.label}]\n\nExpected file: assets/resources/${res.file}\nContact: ${CONFIG.institution.email}\n`
-      );
+  if (includeResources) {
+    const pdfResults = await Promise.allSettled(
+      ctx.activeResources.map(async res => {
+        const base = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
+        const url = `${base}assets/resources/${res.file}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const buffer = await response.arrayBuffer();
+        return { res, buffer };
+      })
+    );
+
+    let failedCount = 0;
+    pdfResults.forEach((result, i) => {
+      const res = ctx.activeResources[i];
+      if (result.status === "fulfilled") {
+        resourceIndex.push(`- [${res.label}](${res.file})`);
+        entries.push(makeFileEntry(`${p}/Resources/${res.file}`, new Uint8Array(result.value.buffer)));
+      } else {
+        failedCount++;
+        resourceIndex.push(`- [${res.label}](${res.file}.txt) — fichier original non trouvé`);
+        console.warn(`[RDM] PDF non trouvé : ${res.file} —`, result.reason?.message);
+        file(`Resources/${res.file}.txt`,
+          `[PDF not available — ${res.label}]\n\nExpected file: assets/resources/${res.file}\nContact: ${CONFIG.institution.email}\n`
+        );
+      }
+    });
+    if (failedCount > 0) {
+      onProgress?.(85, `${failedCount} ressource(s) non trouvée(s) — fichiers .txt générés`);
     }
-  });
-  if (failedCount > 0) {
-    onProgress?.(85, `${failedCount} ressource(s) non trouvée(s) — fichiers .txt générés`);
+  } else {
+    // Preview mode: list the resources without downloading their content.
+    ctx.activeResources.forEach(res => {
+      resourceIndex.push(`- [${res.label}](${res.file})`);
+      entries.push({ ...makeFileEntry(`${p}/Resources/${res.file}`, ""), resource: true });
+    });
   }
 
   file("Resources/README.md",
     `# ${CONFIG.institution.name} RDM Resources\n\nThis folder contains ${CONFIG.institution.name} guides and checklists for research data management.\n\n${resourceIndex.join("\n")}\n\nContact: ${CONFIG.institution.email} | ${CONFIG.institution.website}\n`
   );
 
-  onProgress?.(90, "Compressing ZIP…");
+  onProgress?.(90, "Preparing archive…");
+  return entries;
+}
 
-  // ── Téléchargement ─────────────────────────────────────────────────────────
+// ── Téléchargement du ZIP ─────────────────────────────────────────────────────
+export async function assembleAndDownload(onProgress) {
+  const entries = await buildProjectEntries(onProgress, { includeResources: true });
+  const p = (STATE.projectName || "my_project").replace(/[^a-zA-Z0-9_]/g, "_");
   downloadZip(entries, `${p}_rdm_package.zip`);
-
   onProgress?.(100, "Download started!");
 }
 

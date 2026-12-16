@@ -19,6 +19,8 @@ python3 -m http.server 8000
 Ouvrir ensuite [http://localhost:8000](http://localhost:8000) dans un navigateur.
 
 > L'ouverture directe du fichier `index.html` en `file://` ne fonctionne pas avec les modules JavaScript ES.
+>
+> Servie en HTTP(S), l'application est installable (PWA) et fonctionne hors-ligne après un premier chargement : le service worker (`sw.js`) met en cache l'application et les ressources déjà téléchargées.
 
 ---
 
@@ -29,7 +31,7 @@ Ouvrir ensuite [http://localhost:8000](http://localhost:8000) dans un navigateur
 | `index.html` | Shell de l'application, interface utilisateur de l'assistant, bootstrap des modules ES |
 | `style.css` | Design system EPFL — couleurs, grille, typographie, responsive |
 | `app.js` | Navigation, assemblage de l'archive ZIP, résolution des dossiers |
-| `state.js` | État global partagé (`STATE`) et réinitialisation |
+| `state.js` | État global partagé (`STATE`), réinitialisation et sérialisation |
 | `form.js` | Liaison formulaire-état, tableaux dynamiques, import/export |
 | `ui.js` | Rendu de l'interface : arbre, licences, onglets, résultat, téléchargement |
 | `validation.js` | Validation par étape et compatibilité des licences |
@@ -39,8 +41,12 @@ Ouvrir ensuite [http://localhost:8000](http://localhost:8000) dans un navigateur
 | `rules.js` | Moteur de règles conditionnelles — dossiers, métadonnées financeur, sous-dossiers données |
 | `zipgen.js` | Générateur ZIP pur JavaScript (méthode STORE, zéro dépendance) |
 | `i18n.js` | Traductions FR/EN de l'interface (les fichiers générés sont en anglais) |
+| `sw.js` | Service worker — fonctionnement hors-ligne |
+| `manifest.webmanifest` | Manifeste PWA (installation, icônes, couleurs) |
 | `tests/tests.js` | Tests unitaires exécutables avec Node.js |
 | `assets/resources/` | Fichiers ressources EPFL inclus dans le ZIP (PDF, ODT, DOCX) |
+| `assets/fonts/` | Polices auto-hébergées (OFL) et `fonts.css` |
+| `assets/icons/` | Icônes PWA / favicon |
 | `.nojekyll` | Requis pour le déploiement GitHub Pages (empêche Jekyll de traiter les dossiers commençant par `_`) |
 
 ---
@@ -57,6 +63,10 @@ Ouvrir ensuite [http://localhost:8000](http://localhost:8000) dans un navigateur
 - **Structure de dossiers personnalisable** : activez ou désactivez chaque dossier (Admin, Raw Data, Analyses, Results, Code, etc.) avant de télécharger le ZIP
 - **Ressources EPFL intégrées** : guides, modèles et documents officiels inclus dans l'archive
 - **Bilinguisme FR/EN de l'interface** : les fichiers générés restent en anglais (langue standard des métadonnées de recherche)
+- **Sauvegarde automatique locale** : session conservée dans le navigateur, proposée à la restauration au prochain chargement
+- **Aperçu complet des fichiers générés** avant téléchargement (arborescence, README, DMP, contenu fichier par fichier)
+- **Métadonnées de sortie** : `CITATION.cff`, `codemeta.json` et `requirements.txt` pour les projets avec code
+- **Installable et hors-ligne** : manifeste PWA, service worker, polices auto-hébergées
 - **Génération 100 % côté client** : aucune donnée transmise à un serveur, aucune dépendance JavaScript
 
 ---

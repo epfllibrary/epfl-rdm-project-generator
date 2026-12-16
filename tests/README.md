@@ -24,7 +24,7 @@ All tests are in a single file `tests.js`:
 | `templates.js` | `templates.js` | Content generation for README, naming conventions, DMP, licenses, notebooks, etc. |
 | `zipgen.js` | `zipgen.js` | ZIP entry creation, valid ZIP buffer assembly and UTF-8 flag |
 | `i18n.js` | `i18n.js` | Translation function, missing key handling, template strings |
-| `reusedSources / config` | `state.js`, `form.js` | State serialization and import of both generated config formats |
+| `reusedSources / config / session` | `state.js`, `form.js` | State serialization, import of both config formats and local session save/restore |
 
 ## Coverage areas
 

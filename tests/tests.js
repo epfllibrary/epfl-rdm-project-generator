@@ -28,7 +28,7 @@ import {
 
 // ── Dynamic import for i18n (depends on localStorage mock) ────────────────────
 const { t, setLang, getLang } = await import("../i18n.js");
-const { stateFromConfigFile } = await import("../form.js");
+const { stateFromConfigFile, saveSession, loadSession, clearSession } = await import("../form.js");
 
 // ── Test harness ──────────────────────────────────────────────────────────────
 let passed = 0;
@@ -95,8 +95,8 @@ const emptyConfig = {
   assert(ctx.dataFolders[0].key === "tabular", "empty: dataFolders[0].key === tabular");
   assertEqual(
     ctx.dataFolders[0].label,
-    "Tabulaire / CSV",
-    "empty: dataFolders[0].label === Tabulaire / CSV",
+    "Tabular / CSV",
+    "empty: dataFolders[0].label === Tabular / CSV",
   );
 
   // funderMeta should be Other when funder is null
@@ -237,6 +237,14 @@ const emptyConfig = {
   };
   const ctx = evaluateState(state);
   assert(ctx.dataFolders.length === 1, "dataTypes: duplicate types produce a single folder");
+})();
+
+// Test 6c: internal keys and legacy/English labels resolve identically
+(function testDataTypeKeys() {
+  const row = (type) => evaluateState({ ...emptyConfig, dataDescription: [{ type }] }).dataFolders[0].key;
+  assertEqual(row("images"), "images", "dataTypes: internal key accepted");
+  assertEqual(row("Images / Microscopie"), "images", "dataTypes: legacy French label accepted");
+  assertEqual(row("Images / Microscopy"), "images", "dataTypes: English label accepted");
 })();
 
 // Test 7: dataDescription with sensitive/personal
@@ -630,6 +638,23 @@ const testCtx = evaluateState(testState);
   assertIncludes(changelog, "0.1.0", "changelog: contains version 0.1.0");
 })();
 
+// Test 16f-bis: citation, codemeta and requirements metadata
+(function testMetadataFiles() {
+  const cff = T.buildCitation(testState, testCtx);
+  assertIncludes(cff, "cff-version: 1.2.0", "citation: cff-version present");
+  assertIncludes(cff, "family-names:", "citation: author family name present");
+  assertIncludes(cff, "Jane", "citation: author first name present");
+  assertIncludes(cff, "test_project", "citation: project title present");
+
+  const codemeta = JSON.parse(T.buildCodemeta(testState, testCtx));
+  assertEqual(codemeta["@type"], "SoftwareSourceCode", "codemeta: type is SoftwareSourceCode");
+  assert(codemeta.author.length === 1, "codemeta: one author");
+  assert(codemeta.programmingLanguage.includes("Python 3"), "codemeta: programming language included");
+
+  const req = T.buildRequirements(testState, testCtx);
+  assertIncludes(req, "pandas", "requirements: contains pandas");
+})();
+
 // Test 16g: buildGitignore
 (function testBuildGitignore() {
   const gitignore = T.buildGitignore(testState);
@@ -1012,6 +1037,20 @@ console.log("\n\u{1F4E6} reusedSources");
   assert(project.dataDescription[0].sensitive, "config: sensitive flag imported");
   assert(project.multisite, "config: multisite imported");
   assert(stateFromConfigFile({ foo: 1 }) === null, "config: invalid file rejected");
+})();
+
+// Test 29: session save / load / clear round-trip
+(function testSessionPersistence() {
+  clearSession();
+  STATE.projectName = "session_project";
+  STATE.dataDescription = [{ type: "tabular", identifier: "tab" }];
+  saveSession();
+  const saved = loadSession();
+  assert(saved !== null, "session: saved session can be loaded");
+  assertEqual(saved.state.projectName, "session_project", "session: state persisted");
+  assertEqual(saved.version, 1, "session: version persisted");
+  clearSession();
+  assert(loadSession() === null, "session: clear removes the saved session");
 })();
 
 // ── Results ────────────────────────────────────────────────────────────────────

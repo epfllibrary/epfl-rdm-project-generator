@@ -1,7 +1,8 @@
 // form.js — Form binding, table sync, and import/export logic
 
 import { STATE, resetState, serializeState } from "./state.js";
-import { goToStep } from "./app.js";
+import { goToStep, getStep } from "./app.js";
+import { DATA_TYPE_KEYS, DATA_TYPE_LABELS_EN, normalizeDataType } from "./rules.js";
 import { t, setLang, applyLang } from "./i18n.js";
 
 // ── XSS prevention ──────────────────────────────────────────────────────────
@@ -87,11 +88,32 @@ export function bindSelect(id, stateKey) {
 }
 
 // ── Data table sync ──────────────────────────────────────────────────────────
+export function renderDataTypeOptions() {
+  const dl = document.getElementById("datalist-types");
+  if (!dl) return;
+  dl.innerHTML = DATA_TYPE_KEYS
+    .map(k => `<option value="${escapeAttr(t("data_type." + k))}"></option>`)
+    .join("");
+}
+
+function displayType(value) {
+  const key = normalizeDataType(value);
+  return key ? t("data_type." + key) : (value || "");
+}
+
+export function refreshDataTypeInputs() {
+  renderDataTypeOptions();
+  document.querySelectorAll("#data-table-body .dt-type").forEach(input => {
+    const key = normalizeDataType(input.value);
+    if (key) input.value = t("data_type." + key);
+  });
+  markUnknownDataTypes();
+}
+
 function markUnknownDataTypes() {
-  const known = new Set(Array.from(document.querySelectorAll("#datalist-types option")).map(o => o.value));
   document.querySelectorAll("#data-table-body .dt-type").forEach(input => {
     const v = input.value.trim();
-    const unknown = v !== "" && !known.has(v);
+    const unknown = v !== "" && !normalizeDataType(v);
     input.classList.toggle("unknown-type", unknown);
     input.title = unknown ? t("form.type.unknown") : "";
   });
@@ -99,15 +121,20 @@ function markUnknownDataTypes() {
 
 export function syncDataTable() {
   const rows = document.querySelectorAll("#data-table-body tr");
-  STATE.dataDescription = Array.from(rows).map(tr => ({
-    type: tr.querySelector(".dt-type")?.value || "",
-    format: tr.querySelector(".dt-format")?.value || "",
-    volume: tr.querySelector(".dt-volume")?.value || "",
-    sensitive: tr.querySelector(".dt-sensitive")?.checked || false,
-    personal: tr.querySelector(".dt-personal")?.checked || false,
-    identifier: tr.querySelector(".dt-id")?.value || "",
-    origin: tr.querySelector(".dt-origin")?.value || "generated",
-  })).filter(r => r.type || r.identifier);
+  STATE.dataDescription = Array.from(rows).map(tr => {
+    const rawType = tr.querySelector(".dt-type")?.value || "";
+    const typeKey = normalizeDataType(rawType);
+    return {
+      type: typeKey || rawType,
+      typeLabel: typeKey ? DATA_TYPE_LABELS_EN[typeKey] : rawType,
+      format: tr.querySelector(".dt-format")?.value || "",
+      volume: tr.querySelector(".dt-volume")?.value || "",
+      sensitive: tr.querySelector(".dt-sensitive")?.checked || false,
+      personal: tr.querySelector(".dt-personal")?.checked || false,
+      identifier: tr.querySelector(".dt-id")?.value || "",
+      origin: tr.querySelector(".dt-origin")?.value || "generated",
+    };
+  }).filter(r => r.type || r.identifier);
   markUnknownDataTypes();
   window._rdm.updateLicenseSections();
   syncReusedTable();
@@ -318,7 +345,7 @@ export function addContributorRow() {
 // config_rdm.json ({ project, data, compliance, technical }).
 export function stateFromConfigFile(data) {
   if (!data || typeof data !== "object") return null;
-  if (data.state && typeof data.state === "object") return data.state;
+  if (data.state && typeof data.state === "object" && !Array.isArray(data.state)) return data.state;
   if (!data.project) return null;
   const types = Array.isArray(data.data?.types) ? data.data.types : [];
   return {
@@ -352,6 +379,188 @@ export function exportConfig() {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+// ── Session persistence (local only) ───────────────────────────────────────
+const SESSION_KEY = "rdm_session_v1";
+const SESSION_VERSION = 1;
+
+function hasUserData() {
+  return !!(STATE.projectName || STATE.projectDescription || STATE.methodology || STATE.keywords || STATE.funder ||
+    (STATE.dataDescription && STATE.dataDescription.length) ||
+    (STATE.codeDescription && STATE.codeDescription.length) ||
+    (STATE.contributors && STATE.contributors.length) ||
+    Object.keys(STATE.reusedSources || {}).length);
+}
+
+// Saves the current draft in this browser. Never erases an existing draft
+// just because the form happens to be empty.
+export function saveSession() {
+  if (!hasUserData()) return;
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      version: SESSION_VERSION,
+      savedAt: new Date().toISOString(),
+      step: getStep(),
+      maxStep: (typeof window !== "undefined" ? window._rdm?._maxStep : 0) || 0,
+      state: structuredClone(STATE),
+    }));
+  } catch (e) {
+    console.warn("[RDM] Session save failed:", e);
+  }
+}
+
+export function loadSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || data.version !== SESSION_VERSION || !data.state) return null;
+    return data;
+  } catch { return null; }
+}
+
+export function clearSession() {
+  try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+}
+
+// Fills STATE from a parsed config/session object (allowlist + coercion).
+function loadStateObject(incoming, { includeCustomFolders = false } = {}) {
+  const allowedKeys = new Set(Object.keys(STATE));
+  Object.entries(incoming).forEach(([key, value]) => {
+    if (!allowedKeys.has(key)) return;
+    if (key === "_customFolders" && !includeCustomFolders) return;
+    STATE[key] = value;
+  });
+  ["contributors", "dataDescription", "codeDescription"].forEach(k => {
+    if (!Array.isArray(STATE[k])) STATE[k] = [];
+    STATE[k] = STATE[k].filter(row => row && typeof row === "object");
+  });
+  if (!STATE.reusedSources || typeof STATE.reusedSources !== "object" || Array.isArray(STATE.reusedSources)) {
+    STATE.reusedSources = {};
+  }
+  if (STATE._customFolders && typeof STATE._customFolders === "object" && !Array.isArray(STATE._customFolders)) {
+    const clean = {};
+    Object.entries(STATE._customFolders).forEach(([path, active]) => {
+      if (typeof path === "string" && typeof active === "boolean") clean[path] = active;
+    });
+    STATE._customFolders = clean;
+  } else {
+    STATE._customFolders = {};
+  }
+  // Coerce scalar fields so a malformed file cannot crash later steps.
+  ["projectName", "unit", "grantNumber", "projectDescription", "methodology", "keywords",
+   "namingPattern", "dataLicense", "codeLicense"].forEach(k => {
+    if (typeof STATE[k] !== "string") STATE[k] = String(STATE[k] ?? "");
+  });
+  ["multisite", "humanData", "multiTeam", "generateNotebook", "generateGitignore"].forEach(k => {
+    STATE[k] = !!STATE[k];
+  });
+  if (typeof STATE.funder !== "string") STATE.funder = null;
+}
+
+// Rebuilds every form control from STATE.
+export function applyStateToUI({ step = 1, maxStep = 1 } = {}) {
+  document.getElementById("contributors-body").innerHTML = "";
+  document.getElementById("data-table-body").innerHTML = "";
+  document.getElementById("code-table-body").innerHTML = "";
+  document.getElementById("reused-table-body").innerHTML = "";
+  const contribCount = STATE.contributors?.length || 1;
+  for (let i = 0; i < contribCount; i++) addContributorRow();
+  const dataCount = STATE.dataDescription?.length || 1;
+  for (let i = 0; i < dataCount; i++) addDataRow();
+  const codeCount = STATE.codeDescription?.length || 1;
+  for (let i = 0; i < codeCount; i++) addCodeRow();
+  const contribRows = document.querySelectorAll("#contributors-body tr");
+  contribRows.forEach((tr, i) => {
+    if (STATE.contributors?.[i]) {
+      const c = STATE.contributors[i];
+      const inputs = tr.querySelectorAll("input, select");
+      if (inputs[0]) inputs[0].value = c.lastName || "";
+      if (inputs[1]) inputs[1].value = c.firstName || "";
+      if (inputs[2]) inputs[2].value = c.email || "";
+      if (inputs[3]) inputs[3].value = c.orcid || "";
+      if (inputs[4]) inputs[4].value = c.ror || "";
+      if (inputs[5]) inputs[5].value = c.role || "";
+    }
+  });
+  const dataRows = document.querySelectorAll("#data-table-body tr");
+  dataRows.forEach((tr, i) => {
+    if (STATE.dataDescription?.[i]) {
+      const d = STATE.dataDescription[i];
+      if (tr.querySelector(".dt-id")) tr.querySelector(".dt-id").value = d.identifier || "";
+      if (tr.querySelector(".dt-type")) tr.querySelector(".dt-type").value = displayType(d.type);
+      if (tr.querySelector(".dt-format")) tr.querySelector(".dt-format").value = d.format || "";
+      if (tr.querySelector(".dt-volume")) tr.querySelector(".dt-volume").value = d.volume || "";
+      if (tr.querySelector(".dt-sensitive")) tr.querySelector(".dt-sensitive").checked = !!d.sensitive;
+      if (tr.querySelector(".dt-personal")) tr.querySelector(".dt-personal").checked = !!d.personal;
+      if (tr.querySelector(".dt-origin")) tr.querySelector(".dt-origin").value = d.origin || "generated";
+    }
+  });
+  const codeRows = document.querySelectorAll("#code-table-body tr");
+  codeRows.forEach((tr, i) => {
+    if (STATE.codeDescription?.[i]) {
+      const c = STATE.codeDescription[i];
+      if (tr.querySelector(".ct-id")) tr.querySelector(".ct-id").value = c.identifier || "";
+      if (tr.querySelector(".ct-lang")) tr.querySelector(".ct-lang").value = c.language || "";
+      if (tr.querySelector(".ct-repo")) tr.querySelector(".ct-repo").value = c.repository || "";
+      if (tr.querySelector(".ct-origin")) tr.querySelector(".ct-origin").value = c.origin || "generated";
+    }
+  });
+  syncContributors();
+  syncDataTable();
+  syncCodeTable();
+  syncReusedTable();
+  window._rdm.updateLicenseSections();
+  if (document.getElementById("proj-name")) document.getElementById("proj-name").value = STATE.projectName || "";
+  if (document.getElementById("proj-unit")) document.getElementById("proj-unit").value = STATE.unit || "";
+  if (document.getElementById("proj-desc")) document.getElementById("proj-desc").value = STATE.projectDescription || "";
+  if (document.getElementById("proj-method")) document.getElementById("proj-method").value = STATE.methodology || "";
+  if (document.getElementById("proj-keywords")) document.getElementById("proj-keywords").value = STATE.keywords || "";
+  if (document.getElementById("proj-grant")) document.getElementById("proj-grant").value = STATE.grantNumber || "";
+  if (document.getElementById("data-license")) document.getElementById("data-license").value = STATE.dataLicense || "CC-BY-4.0";
+  if (document.getElementById("code-license")) document.getElementById("code-license").value = STATE.codeLicense || "MIT";
+  if (document.getElementById("cb-multisite")) document.getElementById("cb-multisite").checked = !!STATE.multisite;
+  if (document.getElementById("cb-humandata")) document.getElementById("cb-humandata").checked = !!STATE.humanData;
+  if (document.getElementById("cb-multiteam")) document.getElementById("cb-multiteam").checked = !!STATE.multiTeam;
+  if (document.getElementById("cb-notebook")) document.getElementById("cb-notebook").checked = !!STATE.generateNotebook;
+  if (document.getElementById("cb-gitignore")) document.getElementById("cb-gitignore").checked = !!STATE.generateGitignore;
+  const namingRadios = document.querySelectorAll("#naming-radios [data-v]");
+  namingRadios.forEach(el => el.classList.toggle("on", el.dataset.v === (STATE.namingPattern || "rdm")));
+  document.querySelectorAll("#funder-radios [data-v]").forEach(el => {
+    el.classList.toggle("on", !!STATE.funder && el.dataset.v === STATE.funder);
+  });
+  const funderInfo = document.getElementById("funder-info");
+  if (STATE.funder) {
+    window._rdm.updateFunderUI(STATE.funder);
+  } else if (funderInfo) {
+    funderInfo.style.display = "none";
+    funderInfo.innerHTML = "";
+  }
+  window._rdm.updateNamingPreview();
+  applyLang();
+  window._rdm._maxStep = Math.max(maxStep, step);
+  goToStep(step);
+  window._rdm.updateSidebarMax();
+  window._rdm.updateDynamicTexts();
+}
+
+// Restores a saved session (clamped to the last editable step: the result
+// screen is rebuilt by the user, not restored).
+export function restoreSession(saved) {
+  if (!saved || !saved.state) return false;
+  try {
+    resetState();
+    loadStateObject(saved.state, { includeCustomFolders: true });
+    const step = Math.min(Math.max(Number(saved.step) || 0, 0), 3);
+    const maxStep = Math.min(Math.max(Number(saved.maxStep) || step, step), 3);
+    applyStateToUI({ step, maxStep });
+    saveSession();
+    return true;
+  } catch (e) {
+    console.error("[RDM] Session restore failed:", e);
+    return false;
+  }
+}
+
 export function importConfig(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -363,108 +572,9 @@ export function importConfig(event) {
       if (!incoming) throw new Error("Invalid config file");
       // An import replaces the current session instead of merging into it.
       resetState();
-      const allowedKeys = new Set(Object.keys(STATE));
-      Object.entries(incoming).forEach(([key, value]) => {
-        if (allowedKeys.has(key) && key !== "_customFolders") STATE[key] = value;
-      });
-      ["contributors", "dataDescription", "codeDescription"].forEach(k => {
-        if (!Array.isArray(STATE[k])) STATE[k] = [];
-        STATE[k] = STATE[k].filter(row => row && typeof row === "object");
-      });
-      if (!STATE.reusedSources || typeof STATE.reusedSources !== "object" || Array.isArray(STATE.reusedSources)) {
-        STATE.reusedSources = {};
-      }
-      // Coerce scalar fields so a malformed file cannot crash later steps.
-      ["projectName", "unit", "grantNumber", "projectDescription", "methodology", "keywords",
-       "namingPattern", "dataLicense", "codeLicense"].forEach(k => {
-        if (typeof STATE[k] !== "string") STATE[k] = String(STATE[k] ?? "");
-      });
-      ["multisite", "humanData", "multiTeam", "generateNotebook", "generateGitignore"].forEach(k => {
-        STATE[k] = !!STATE[k];
-      });
-      if (typeof STATE.funder !== "string") STATE.funder = null;
-      document.getElementById("contributors-body").innerHTML = "";
-      document.getElementById("data-table-body").innerHTML = "";
-      document.getElementById("code-table-body").innerHTML = "";
-      document.getElementById("reused-table-body").innerHTML = "";
-      const contribCount = STATE.contributors?.length || 1;
-      for (let i = 0; i < contribCount; i++) addContributorRow();
-      const dataCount = STATE.dataDescription?.length || 1;
-      for (let i = 0; i < dataCount; i++) addDataRow();
-      const codeCount = STATE.codeDescription?.length || 1;
-      for (let i = 0; i < codeCount; i++) addCodeRow();
-      const contribRows = document.querySelectorAll("#contributors-body tr");
-      contribRows.forEach((tr, i) => {
-        if (STATE.contributors?.[i]) {
-          const c = STATE.contributors[i];
-          const inputs = tr.querySelectorAll("input, select");
-          if (inputs[0]) inputs[0].value = c.lastName || "";
-          if (inputs[1]) inputs[1].value = c.firstName || "";
-          if (inputs[2]) inputs[2].value = c.email || "";
-          if (inputs[3]) inputs[3].value = c.orcid || "";
-          if (inputs[4]) inputs[4].value = c.ror || "";
-          if (inputs[5]) inputs[5].value = c.role || "";
-        }
-      });
-      const dataRows = document.querySelectorAll("#data-table-body tr");
-      dataRows.forEach((tr, i) => {
-        if (STATE.dataDescription?.[i]) {
-          const d = STATE.dataDescription[i];
-          if (tr.querySelector(".dt-id")) tr.querySelector(".dt-id").value = d.identifier || "";
-          if (tr.querySelector(".dt-type")) tr.querySelector(".dt-type").value = d.type || "";
-          if (tr.querySelector(".dt-format")) tr.querySelector(".dt-format").value = d.format || "";
-          if (tr.querySelector(".dt-volume")) tr.querySelector(".dt-volume").value = d.volume || "";
-          if (tr.querySelector(".dt-sensitive")) tr.querySelector(".dt-sensitive").checked = !!d.sensitive;
-          if (tr.querySelector(".dt-personal")) tr.querySelector(".dt-personal").checked = !!d.personal;
-          if (tr.querySelector(".dt-origin")) tr.querySelector(".dt-origin").value = d.origin || "generated";
-        }
-      });
-      const codeRows = document.querySelectorAll("#code-table-body tr");
-      codeRows.forEach((tr, i) => {
-        if (STATE.codeDescription?.[i]) {
-          const c = STATE.codeDescription[i];
-          if (tr.querySelector(".ct-id")) tr.querySelector(".ct-id").value = c.identifier || "";
-          if (tr.querySelector(".ct-lang")) tr.querySelector(".ct-lang").value = c.language || "";
-          if (tr.querySelector(".ct-repo")) tr.querySelector(".ct-repo").value = c.repository || "";
-          if (tr.querySelector(".ct-origin")) tr.querySelector(".ct-origin").value = c.origin || "generated";
-        }
-      });
-      syncContributors();
-      syncDataTable();
-      syncCodeTable();
-      syncReusedTable();
-      window._rdm.updateLicenseSections();
-      if (document.getElementById("proj-name")) document.getElementById("proj-name").value = STATE.projectName || "";
-      if (document.getElementById("proj-unit")) document.getElementById("proj-unit").value = STATE.unit || "";
-      if (document.getElementById("proj-desc")) document.getElementById("proj-desc").value = STATE.projectDescription || "";
-      if (document.getElementById("proj-method")) document.getElementById("proj-method").value = STATE.methodology || "";
-      if (document.getElementById("proj-keywords")) document.getElementById("proj-keywords").value = STATE.keywords || "";
-      if (document.getElementById("proj-grant")) document.getElementById("proj-grant").value = STATE.grantNumber || "";
-      if (document.getElementById("data-license")) document.getElementById("data-license").value = STATE.dataLicense || "CC-BY-4.0";
-      if (document.getElementById("code-license")) document.getElementById("code-license").value = STATE.codeLicense || "MIT";
-      if (document.getElementById("cb-multisite")) document.getElementById("cb-multisite").checked = !!STATE.multisite;
-      if (document.getElementById("cb-humandata")) document.getElementById("cb-humandata").checked = !!STATE.humanData;
-      if (document.getElementById("cb-multiteam")) document.getElementById("cb-multiteam").checked = !!STATE.multiTeam;
-      if (document.getElementById("cb-notebook")) document.getElementById("cb-notebook").checked = !!STATE.generateNotebook;
-      if (document.getElementById("cb-gitignore")) document.getElementById("cb-gitignore").checked = !!STATE.generateGitignore;
-      const namingRadios = document.querySelectorAll("#naming-radios [data-v]");
-      namingRadios.forEach(el => el.classList.toggle("on", el.dataset.v === (STATE.namingPattern || "rdm")));
-      document.querySelectorAll("#funder-radios [data-v]").forEach(el => {
-        el.classList.toggle("on", !!STATE.funder && el.dataset.v === STATE.funder);
-      });
-      const funderInfo = document.getElementById("funder-info");
-      if (STATE.funder) {
-        window._rdm.updateFunderUI(STATE.funder);
-      } else if (funderInfo) {
-        funderInfo.style.display = "none";
-        funderInfo.innerHTML = "";
-      }
-      window._rdm.updateNamingPreview();
-      applyLang();
-      window._rdm._maxStep = 1;
-      goToStep(1);
-      window._rdm.updateSidebarMax();
-      window._rdm.updateDynamicTexts();
+      loadStateObject(incoming);
+      applyStateToUI({ step: 1, maxStep: 1 });
+      saveSession();
     } catch(err) {
       alert(t("import.error"));
       console.error("[RDM] Import error:", err);
@@ -476,6 +586,7 @@ export function importConfig(event) {
 
 export function startNew() {
   if (!confirm(t("confirm.new"))) return;
+  clearSession();
   resetState();
 
   // Rebuild dynamic tables
@@ -526,6 +637,7 @@ export function startNew() {
 export function switchLang(lang) {
   setLang(lang);
   applyLang();
+  refreshDataTypeInputs();
   window._rdm.updateDynamicTexts();
   document.getElementById("lang-fr").classList.toggle("active", lang === "fr");
   document.getElementById("lang-en").classList.toggle("active", lang === "en");

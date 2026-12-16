@@ -3,7 +3,7 @@
 import { STATE } from "./state.js";
 import { evaluateState } from "./rules.js";
 import * as T from "./templates.js";
-import { getDefaultFolders, getStep, goToStep, nextStep, assembleAndDownload } from "./app.js";
+import { getDefaultFolders, getStep, goToStep, nextStep, assembleAndDownload, buildProjectEntries } from "./app.js";
 import { checkLicenseCompatibility } from "./validation.js";
 import { t, getLang } from "./i18n.js";
 
@@ -313,6 +313,58 @@ export function showTab(n) {
     t.tabIndex = i===n ? 0 : -1;
   });
   document.querySelectorAll(".tab-panel").forEach((p,i) => p.classList.toggle("on", i===n));
+  if (n === 4) renderFilesPreview();
+}
+
+// ── Full files preview (lazy, built when the tab is opened) ─────────────────
+export async function renderFilesPreview() {
+  const list = document.getElementById("files-preview-list");
+  const content = document.getElementById("files-preview-content");
+  if (!list || !content) return;
+  if (list.dataset.ready === "1") return;
+  list.dataset.ready = "1";
+  list.textContent = t("files.preview.loading");
+  content.textContent = "";
+
+  let entries;
+  try {
+    entries = await buildProjectEntries(null, { includeResources: false });
+  } catch (e) {
+    console.error("[RDM] Files preview failed:", e);
+    list.textContent = t("files.preview.error");
+    return;
+  }
+
+  const files = entries
+    .filter(e => !e.isDir && e.name)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const relative = name => name.split("/").slice(1).join("/") || name;
+
+  list.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "files-preview-head";
+  head.textContent = t("files.preview.count", files.length);
+  list.appendChild(head);
+
+  files.forEach(f => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "file-row";
+    btn.textContent = relative(f.name);
+    btn.title = f.name;
+    btn.addEventListener("click", () => {
+      list.querySelectorAll(".file-row.on").forEach(b => b.classList.remove("on"));
+      btn.classList.add("on");
+      if (f.resource) {
+        content.textContent = t("files.preview.binary");
+      } else {
+        content.textContent = new TextDecoder().decode(f.content);
+      }
+    });
+    list.appendChild(btn);
+  });
+
+  list.querySelector(".file-row")?.click();
 }
 
 // ── Copy ─────────────────────────────────────────────────────────────────────
@@ -379,6 +431,12 @@ export function buildResult() {
   ).join("");
 
   renderFolderTree();
+
+  // Invalidate the lazy files preview: it must reflect the latest state.
+  const filesList = document.getElementById("files-preview-list");
+  if (filesList) { filesList.innerHTML = ""; delete filesList.dataset.ready; }
+  const filesContent = document.getElementById("files-preview-content");
+  if (filesContent) filesContent.textContent = "";
 
   document.getElementById("naming-preview").textContent = T.buildNamingConventions(STATE, ctx, "en");
   document.getElementById("readme-preview").textContent = T.buildReadme(STATE, ctx, "en");

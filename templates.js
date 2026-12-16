@@ -111,7 +111,7 @@ ${keywords ? `**Keywords:** ${keywords}\n` : ""}
 
 ${dataDesc.length ? `| Type | Format | Volume | Sensitive | Personal | Identifier |
 |---|---|---|---|---|---|
-${dataDesc.map(r => `| ${r.type || "—"} | ${r.format || "—"} | ${r.volume || "—"} | ${r.sensitive ? "Yes (sensitive)" : "No"} | ${r.personal ? "Yes (personal)" : "No"} | ${r.identifier || "—"} |`).join("\n")}
+${dataDesc.map(r => `| ${r.typeLabel || r.type || "—"} | ${r.format || "—"} | ${r.volume || "—"} | ${r.sensitive ? "Yes (sensitive)" : "No"} | ${r.personal ? "Yes (personal)" : "No"} | ${r.identifier || "—"} |`).join("\n")}
 ` : `${dtList}`}
 
 **Naming convention:** \`${pattern}\`
@@ -614,6 +614,101 @@ export function buildNotebook(name, state) {
   }, null, 2);
 }
 
+// ── Citation & software metadata ──────────────────────────────────────────────
+const keywordList = s => String(s || "").split(",").map(k => k.trim()).filter(Boolean);
+const cleanOrcid = v => String(v || "").replace(/^https?:\/\/orcid\.org\//, "");
+const yamlStr = v => JSON.stringify(String(v ?? "")); // JSON strings are valid YAML
+
+function contributorAuthors(state) {
+  const contributors = Array.isArray(state.contributors) ? state.contributors : [];
+  return contributors.filter(c => c && (c.lastName || c.firstName));
+}
+
+function affiliationName(state) {
+  return state.unit ? `${state.unit}, ${CONFIG.institution.name}` : CONFIG.institution.name;
+}
+
+export function buildCitation(state, ctx) {
+  const authors = contributorAuthors(state);
+  const hasCode = Array.isArray(state.codeDescription) && state.codeDescription.length > 0;
+  const license = hasCode ? (state.codeLicense || "MIT") : (state.dataLicense || "CC-BY-4.0");
+  const keywords = keywordList(state.keywords);
+  const repo = (state.codeDescription || []).map(c => c.repository).find(Boolean);
+
+  const authorLines = (authors.length ? authors : [{ lastName: CONFIG.institution.name }])
+    .map(c => {
+      const lines = [`  - family-names: ${yamlStr(c.lastName || CONFIG.institution.name)}`];
+      if (c.firstName) lines.push(`    given-names: ${yamlStr(c.firstName)}`);
+      if (c.email)    lines.push(`    email: ${yamlStr(c.email)}`);
+      if (c.orcid)    lines.push(`    orcid: ${yamlStr("https://orcid.org/" + cleanOrcid(c.orcid))}`);
+      lines.push(`    affiliation: ${yamlStr(affiliationName(state))}`);
+      return lines.join("\n");
+    }).join("\n");
+
+  const supportedLicense = !["restricted", "none"].includes(license);
+  return `cff-version: 1.2.0
+message: "If you use this project, please cite it using the metadata below."
+title: ${yamlStr(state.projectName || "my_project")}
+${state.projectDescription ? `abstract: ${yamlStr(state.projectDescription)}\n` : ""}type: ${hasCode ? "software" : "dataset"}
+authors:
+${authorLines}
+version: 0.1.0
+date-released: ${today()}
+${supportedLicense ? `license: ${yamlStr(license)}\n` : `# License: ${license} (see LICENSE.md)\n`}${keywords.length ? `keywords:\n${keywords.map(k => `  - ${yamlStr(k)}`).join("\n")}\n` : ""}${repo ? `repository-code: ${yamlStr(repo)}\n` : ""}`;
+}
+
+export function buildCodemeta(state, ctx) {
+  const authors = contributorAuthors(state);
+  const languages = [...new Set((state.codeDescription || []).map(c => c.language).filter(Boolean))];
+  const repos = [...new Set((state.codeDescription || []).map(c => c.repository).filter(Boolean))];
+  const ror = authors.map(c => c.ror).find(Boolean);
+  const keywords = keywordList(state.keywords);
+
+  const meta = {
+    "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+    "@type": "SoftwareSourceCode",
+    name: state.projectName || "my_project",
+    description: state.projectDescription || "",
+    version: "0.1.0",
+    dateCreated: today(),
+    license: state.codeLicense || "MIT",
+    author: (authors.length ? authors : [{ lastName: CONFIG.institution.name }]).map(c => ({
+      "@type": "Person",
+      ...(c.firstName ? { givenName: c.firstName } : {}),
+      familyName: c.lastName || CONFIG.institution.name,
+      ...(c.email ? { email: c.email } : {}),
+      ...(c.orcid ? { "@id": "https://orcid.org/" + cleanOrcid(c.orcid) } : {}),
+      affiliation: {
+        "@type": "Organization",
+        name: affiliationName(state),
+        ...(ror ? { "@id": ror } : {}),
+      },
+    })),
+    ...(languages.length ? { programmingLanguage: languages } : {}),
+    ...(repos.length ? { codeRepository: repos[0] } : {}),
+    ...(keywords.length ? { keywords } : {}),
+  };
+  return JSON.stringify(meta, null, 2);
+}
+
+export function buildRequirements(state, ctx) {
+  const languages = (state.codeDescription || []).map(c => c.language).join(" ").toLowerCase();
+  const isPython = languages.includes("python") || languages === "";
+  const lines = [
+    `# Dependencies for ${state.projectName || "my_project"}`,
+    "# Pin versions for reproducibility (e.g. pandas==2.2.0).",
+    "",
+  ];
+  if (isPython) {
+    lines.push("numpy", "pandas", "matplotlib", "seaborn");
+    if (state.generateNotebook) lines.push("jupyterlab", "ipykernel", "scikit-learn");
+    lines.push("", "# Add your project-specific packages below", "# torch", "# scikit-image");
+  } else {
+    lines.push("# List the dependencies of your project here");
+  }
+  return lines.join("\n") + "\n";
+}
+
 // ── config_rdm.json ───────────────────────────────────────────────────────────
 export function buildConfig(state, ctx) {
   const dataDescs = Array.isArray(state.dataDescription) ? state.dataDescription : [];
@@ -954,7 +1049,7 @@ ${reusedEntries.map(([id, r]) => `| ${id} | ${licenseFullName(r.sourceLicense)} 
 
 | Dataset | Type | Format(s) | Volume |
 |---|---|---|---|
-${dataRows.map((r, i) => `| Dataset ${String.fromCharCode(65+i)} | ${r.type || "—"} | ${r.format || "—"} | ${r.volume || "—"} |`).join("\n")}
+${dataRows.map((r, i) => `| Dataset ${String.fromCharCode(65+i)} | ${r.typeLabel || r.type || "—"} | ${r.format || "—"} | ${r.volume || "—"} |`).join("\n")}
 
 **Estimated total volume:** ${dataRows.map(r => r.volume).filter(Boolean).join(", ") || fill}
 

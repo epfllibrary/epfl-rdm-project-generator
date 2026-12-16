@@ -3,6 +3,53 @@
 
 import CONFIG from "./config.js";
 
+// ── Data types ────────────────────────────────────────────────────────────────
+// Stable internal keys are stored in STATE; labels are translated in the UI
+// (i18n keys "data_type.<key>") and English is used in generated documents.
+export const DATA_TYPE_KEYS = [
+  "tabular", "images", "video", "audio", "text", "genomics",
+  "survey", "3d", "spatial", "simulation", "large",
+];
+
+export const DATA_TYPE_LABELS_EN = {
+  tabular: "Tabular / CSV",
+  images: "Images / Microscopy",
+  video: "Video",
+  audio: "Audio / Signal",
+  text: "Text / Corpus",
+  genomics: "Genomics / NGS",
+  survey: "Surveys / Questionnaires",
+  "3d": "3D / Point cloud / Mesh",
+  spatial: "Spatial / GIS",
+  simulation: "Simulation outputs",
+  large: "Large datasets (> 1 TB)",
+};
+
+// Labels stored by older versions of the app (French) and English variants.
+const LEGACY_TYPE_LABELS = {
+  "Tabulaire / CSV": "tabular", "Images / Microscopie": "images",
+  "Vidéo / Time-lapse": "video", "Vidéo": "video", "Audio / Signal": "audio",
+  "Texte / Corpus": "text", "Génomique / NGS": "genomics",
+  "Enquêtes / Questionnaires": "survey", "Enquêtes": "survey",
+  "3D / Point cloud / Mesh": "3d", "3D / Mesh": "3d",
+  "Spatial / GIS": "spatial", "Sorties de simulation": "simulation",
+  "Données massives (> 1 TB)": "large", "Données massives": "large",
+  "Tabular / CSV": "tabular", "Images / Microscopy": "images",
+  "Video": "video", "Text / Corpus": "text", "Genomics / NGS": "genomics",
+  "Surveys / Questionnaires": "survey", "Surveys": "survey",
+  "Simulation outputs": "simulation", "Large datasets (> 1 TB)": "large",
+};
+
+// Accepts an internal key or a legacy label and returns the internal key (or "").
+export function normalizeDataType(value) {
+  if (!value) return "";
+  if (DATA_TYPE_KEYS.includes(value)) return value;
+  return LEGACY_TYPE_LABELS[String(value).trim()] || "";
+}
+
+const hasLargeData = s => Array.isArray(s.dataDescription) &&
+  s.dataDescription.some(d => normalizeDataType(d.type) === "large");
+
 export const RULES = {
 
   // ── Règles sur la structure des dossiers ──────────────────────────────────
@@ -27,7 +74,7 @@ export const RULES = {
     },
     {
       id: "hpc",
-      condition: s => Array.isArray(s.dataDescription) && s.dataDescription.some(d => d.type && d.type.includes("massives")),
+      condition: s => hasLargeData(s),
       folders: ["HPC_Jobs/scripts", "HPC_Jobs/logs", "HPC_Jobs/configs"],
       label: "Calcul HPC"
     },
@@ -41,17 +88,17 @@ export const RULES = {
 
   // ── Règles sur les sous-dossiers de données ───────────────────────────────
   dataSubfolders: {
-    tabular:    { raw: "tabular_csv",         proc: "tabular_cleaned",     label: "Tabulaire / CSV" },
-    images:     { raw: "images",              proc: "images_processed",    label: "Images / Microscopie" },
-    video:      { raw: "video",               proc: "video_processed",     label: "Vidéo" },
-    audio:      { raw: "audio_signals",       proc: "audio_processed",     label: "Audio / Signal" },
-    text:       { raw: "text_corpus",         proc: "text_processed",      label: "Texte / Corpus" },
-    genomics:   { raw: "genomics_raw",        proc: "genomics_aligned",    label: "Génomique / NGS" },
-    survey:     { raw: "surveys_raw",         proc: "surveys_cleaned",     label: "Enquêtes" },
-    "3d":       { raw: "3d_raw",              proc: "3d_processed",        label: "3D / Mesh" },
-    spatial:    { raw: "spatial_raw",         proc: "spatial_processed",   label: "Spatial / GIS" },
-    simulation: { raw: "simulation_inputs",   proc: "simulation_outputs",  label: "Simulation" },
-    large:      { raw: "large_datasets",      proc: "large_processed",     label: "Données massives" },
+    tabular:    { raw: "tabular_csv",         proc: "tabular_cleaned",     label: DATA_TYPE_LABELS_EN.tabular },
+    images:     { raw: "images",              proc: "images_processed",    label: DATA_TYPE_LABELS_EN.images },
+    video:      { raw: "video",               proc: "video_processed",     label: DATA_TYPE_LABELS_EN.video },
+    audio:      { raw: "audio_signals",       proc: "audio_processed",     label: DATA_TYPE_LABELS_EN.audio },
+    text:       { raw: "text_corpus",         proc: "text_processed",      label: DATA_TYPE_LABELS_EN.text },
+    genomics:   { raw: "genomics_raw",        proc: "genomics_aligned",    label: DATA_TYPE_LABELS_EN.genomics },
+    survey:     { raw: "surveys_raw",         proc: "surveys_cleaned",     label: DATA_TYPE_LABELS_EN.survey },
+    "3d":       { raw: "3d_raw",              proc: "3d_processed",        label: DATA_TYPE_LABELS_EN["3d"] },
+    spatial:    { raw: "spatial_raw",         proc: "spatial_processed",   label: DATA_TYPE_LABELS_EN.spatial },
+    simulation: { raw: "simulation_inputs",   proc: "simulation_outputs",  label: DATA_TYPE_LABELS_EN.simulation },
+    large:      { raw: "large_datasets",      proc: "large_processed",     label: DATA_TYPE_LABELS_EN.large },
   },
 
   // ── Règles sur le contenu DMP ─────────────────────────────────────────────
@@ -61,7 +108,7 @@ export const RULES = {
     fair: s => s.funder === "HorizonEU" || s.funder === "ERC",
     openaccess: s => false,
     multisite: s => s.multisite,
-    hpc: s => Array.isArray(s.dataDescription) && s.dataDescription.some(d => d.type && d.type.includes("massives"))
+    hpc: s => hasLargeData(s)
   },
 
   // ── Métadonnées funders ───────────────────────────────────────────────────
@@ -145,16 +192,7 @@ export function evaluateState(state) {
   // Derive dataFolders from the dataDescription table
   let typeKeys = [];
   if (Array.isArray(state.dataDescription) && state.dataDescription.length) {
-    // Map display names from the table back to internal keys
-    const labelToKey = {
-      "Tabulaire / CSV": "tabular", "Images / Microscopie": "images",
-      "Vidéo / Time-lapse": "video", "Audio / Signal": "audio",
-      "Texte / Corpus": "text", "Génomique / NGS": "genomics",
-      "Enquêtes / Questionnaires": "survey", "3D / Point cloud / Mesh": "3d",
-      "Spatial / GIS": "spatial", "Sorties de simulation": "simulation",
-      "Données massives (> 1 TB)": "large",
-    };
-    typeKeys = state.dataDescription.map(d => labelToKey[d.type]).filter(Boolean);
+    typeKeys = state.dataDescription.map(d => normalizeDataType(d.type)).filter(Boolean);
   }
   // Deduplicate: two table rows of the same type must not create duplicate folders.
   const dataFolders   = [...new Set(typeKeys.length ? typeKeys : ["tabular"])]

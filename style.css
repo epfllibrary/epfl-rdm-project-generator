@@ -125,6 +125,17 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-v
 /* ── MAIN ─────────────────────────────────────────────────────────────── */
 .main { padding: 2.5rem 2.25rem 5rem; }
 
+/* ── SESSION RESTORE BANNER ───────────────────────────────────────────── */
+.session-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap;
+  background: var(--teal-bg); border-left: 3px solid var(--teal);
+  color: var(--teal); border-radius: 0 var(--r-lg) var(--r-lg) 0;
+  padding: 10px 14px; margin-bottom: 1.25rem; font-size: 13px;
+}
+.session-banner[hidden] { display: none; }
+.session-banner-actions { display: flex; gap: 6px; }
+
 /* ── STEP PANELS ──────────────────────────────────────────────────────── */
 .step-panel { display: none; }
 .step-panel.active { display: block; animation: fadeInUp .3s ease; }
@@ -390,6 +401,15 @@ textarea { resize: vertical; min-height: 80px; }
 .copy-btn:hover { color: var(--ink); border-color: var(--ink-3); }
 .copy-btn.copied { color: var(--teal); border-color: var(--teal); }
 
+/* ── FILES PREVIEW ────────────────────────────────────────────────────── */
+.files-preview { display: grid; grid-template-columns: 300px 1fr; gap: 12px; }
+.files-preview-list { max-height: 480px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 6px; background: var(--bg-card); }
+.files-preview-head { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-4); padding: 4px 8px 8px; }
+.file-row { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 5px 8px; border-radius: var(--r); font-size: 12px; font-family: 'DM Mono', monospace; color: var(--ink-2); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-row:hover { background: var(--bg); }
+.file-row.on { background: var(--teal-bg); color: var(--teal); }
+#files-preview-content { max-height: 480px; }
+
 /* ── DL BUTTON ────────────────────────────────────────────────────────── */
 .dl-area { background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 1.75rem; text-align: center; box-shadow: var(--sh-lift); }
 .dl-title { font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 400; color: var(--ink); margin-bottom: .5rem; }
@@ -425,6 +445,7 @@ textarea { resize: vertical; min-height: 80px; }
   .radio-grid.cols-2, .radio-grid.cols-3 { grid-template-columns: 1fr; }
   .funder-grid { grid-template-columns: 1fr; }
   .summary-grid { grid-template-columns: 1fr 1fr; }
+  .files-preview { grid-template-columns: 1fr; }
   .main { padding: 1.5rem 1rem 3rem; }
   .field-row, .field-row.cols-3 { grid-template-columns: 1fr; }
 }

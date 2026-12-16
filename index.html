@@ -4,8 +4,11 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>RDM Project Generator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png"/>
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<meta name="theme-color" content="#E1001A"/>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -73,6 +76,15 @@
 
   <!-- MAIN -->
   <main class="main">
+
+    <!-- Session restore banner -->
+    <div class="session-banner" id="session-banner" hidden>
+      <span id="session-banner-text"></span>
+      <div class="session-banner-actions">
+        <button class="btn-small" type="button" id="session-restore" data-i18n="session.restore">Restaurer</button>
+        <button class="btn-small" type="button" id="session-dismiss" data-i18n="session.dismiss">Ignorer</button>
+      </div>
+    </div>
 
     <!-- ══════════════════════════════════════════════════════════
          ÉTAPE 0 — Onboarding / Bienvenue
@@ -528,6 +540,7 @@
           <div class="tab" id="tab-1" onclick="showTab(1)" data-i18n="s6.tab.naming" role="tab" aria-selected="false" aria-controls="tp-1" tabindex="-1">Nomenclature</div>
           <div class="tab" id="tab-2" onclick="showTab(2)" data-i18n="s6.tab.readme" role="tab" aria-selected="false" aria-controls="tp-2" tabindex="-1">README</div>
           <div class="tab" id="tab-3" onclick="showTab(3)" data-i18n="s6.tab.res" role="tab" aria-selected="false" aria-controls="tp-3" tabindex="-1">Ressources incluses</div>
+          <div class="tab" id="tab-4" onclick="showTab(4)" data-i18n="s6.tab.files" role="tab" aria-selected="false" aria-controls="tp-4" tabindex="-1">Fichiers</div>
         </div>
         <div class="tab-content" style="padding:1.25rem 1.5rem">
           <div class="tab-panel on" id="tp-0" role="tabpanel" aria-labelledby="tab-0">
@@ -545,6 +558,12 @@
           </div>
           <div class="tab-panel" id="tp-3" role="tabpanel" aria-labelledby="tab-3">
             <div id="resources-preview"></div>
+          </div>
+          <div class="tab-panel" id="tp-4" role="tabpanel" aria-labelledby="tab-4">
+            <div class="files-preview">
+              <div class="files-preview-list" id="files-preview-list" aria-label="Generated files"></div>
+              <div class="code-wrap" id="files-preview-content" aria-live="polite"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -606,8 +625,9 @@ let STATE, getStep, goToStep, nextStep, prevStep,
     updateDynamicTexts, updateSidebarMax, updateNamingPreview,
     buildResult, triggerDownload, showTab, copyEl,
     importConfig, exportConfig, startNew, switchLang,
+    saveSession, loadSession, restoreSession, clearSession,
     syncDataTable, syncCodeTable, syncContributors, syncReusedTable, syncReusedMeta,
-    addDataRow, addCodeRow, addContributorRow, addManualSource, removeReusedSource, scrollToSource,
+    addDataRow, addCodeRow, addContributorRow, addManualSource, removeReusedSource, scrollToSource, renderDataTypeOptions,
     updateQuizDataReco, updateQuizCodeReco, applyQuizData, applyQuizCode;
 
 try {
@@ -646,9 +666,14 @@ try {
   addManualSource = frmMod.addManualSource;
   removeReusedSource = frmMod.removeReusedSource;
   scrollToSource = frmMod.scrollToSource;
+  renderDataTypeOptions = frmMod.renderDataTypeOptions;
   importConfig = frmMod.importConfig;
   exportConfig = frmMod.exportConfig;
   startNew = frmMod.startNew;
+  saveSession = frmMod.saveSession;
+  loadSession = frmMod.loadSession;
+  restoreSession = frmMod.restoreSession;
+  clearSession = frmMod.clearSession;
   switchLang = frmMod.switchLang;
 
   // ui.js
@@ -873,15 +898,47 @@ function applyBranding() {
 // ── Initialisation ─────────────────────────────────────────────────────────
 function init() {
   applyBranding();
+  renderDataTypeOptions();
   if (document.getElementById("contributors-body").children.length === 0) addContributorRow();
   if (document.getElementById("data-table-body").children.length === 0) addDataRow();
   if (document.getElementById("code-table-body").children.length === 0) addCodeRow();
   updateQuizDataReco();
   updateQuizCodeReco();
+  updateSidebarMax();
+  updateDynamicTexts();
   setTimeout(updateLicenseWarnings, 100);
   setTimeout(renderFolderTree, 150);
 }
 init();
+
+// ── Session autosave / restore (local browser storage only) ───────────────
+let _sessionTimer = null;
+const scheduleSessionSave = () => {
+  clearTimeout(_sessionTimer);
+  _sessionTimer = setTimeout(saveSession, 500);
+};
+document.addEventListener("input", scheduleSessionSave);
+document.addEventListener("change", scheduleSessionSave);
+document.addEventListener("click", scheduleSessionSave);
+window.addEventListener("pagehide", () => saveSession());
+
+(function offerSessionRestore() {
+  const saved = loadSession();
+  if (!saved) return;
+  const banner = document.getElementById("session-banner");
+  const text = document.getElementById("session-banner-text");
+  if (!banner || !text) return;
+  text.textContent = t("session.found", new Date(saved.savedAt).toLocaleString());
+  banner.hidden = false;
+  document.getElementById("session-restore").addEventListener("click", () => {
+    restoreSession(saved);
+    banner.hidden = true;
+  });
+  document.getElementById("session-dismiss").addEventListener("click", () => {
+    clearSession();
+    banner.hidden = true;
+  });
+})();
 
 // ── Help tooltips ──────────────────────────────────────────────────────────
 document.querySelectorAll(".help-icon").forEach(el => {
@@ -906,6 +963,14 @@ document.querySelectorAll(".help-icon").forEach(el => {
   el.addEventListener("blur", hide);
   el.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
 });
+
+// ── PWA: offline support ──────────────────────────────────────────────────
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js")
+      .catch(err => console.warn("[RDM] Service worker registration failed:", err));
+  });
+}
 </script>
 <!-- Loading overlay -->
 <div class="overlay" id="loading-overlay" role="status" aria-live="polite">
